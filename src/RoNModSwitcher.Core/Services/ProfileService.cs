@@ -53,7 +53,9 @@ public sealed class ProfileService
     {
         Directory.CreateDirectory(_storageDir);
         var json = JsonSerializer.Serialize(settings, JsonOptions);
-        File.WriteAllText(_settingsPath, json);
+        var tmp = _settingsPath + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, _settingsPath, overwrite: true);
     }
 
     public (List<ModProfile> Profiles, bool IsFirstRun) LoadProfiles()
@@ -103,6 +105,7 @@ public sealed class ProfileService
                 Description = "Modded friend lobby profile with server checksum disabled.",
                 IsModdedMode = true,
                 EnableModIo = true,
+                EnableUe4ss = true,
                 DisableChecksum = true,
                 TrackNewModsAsEnabled = false,
                 EnabledModIds = new List<string>(seed),
@@ -116,6 +119,7 @@ public sealed class ProfileService
                 Description = "Full single-player modded experience with all mods enabled.",
                 IsModdedMode = true,
                 EnableModIo = true,
+                EnableUe4ss = true,
                 DisableChecksum = true,
                 TrackNewModsAsEnabled = true,
                 EnabledModIds = new List<string>(),
@@ -129,6 +133,7 @@ public sealed class ProfileService
                 Description = "Clean online matchmaking mode with all mods safely stashed.",
                 IsModdedMode = false,
                 EnableModIo = false,
+                EnableUe4ss = false,
                 DisableChecksum = false,
                 TrackNewModsAsEnabled = false,
                 EnabledModIds = new List<string>(),
@@ -181,14 +186,19 @@ public sealed class ProfileService
         var defaults = CreateDefaultProfiles();
         foreach (var def in defaults)
         {
-            if (!profiles.Any(p => p.Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase)))
+            var existing = profiles.FirstOrDefault(p => p.Id.Equals(def.Id, StringComparison.OrdinalIgnoreCase));
+            if (existing is null)
             {
                 profiles.Add(def);
+            }
+            else if (def.BuiltInType == BuiltInProfileType.Vanilla)
+            {
+                existing.EnableUe4ss = false;
             }
         }
     }
 
-    private static string ResolveDefaultStorageDir()
+    public static string ResolveDefaultStorageDir()
     {
         var baseDir = AppContext.BaseDirectory;
         var portableConfig = Path.Combine(baseDir, "config");

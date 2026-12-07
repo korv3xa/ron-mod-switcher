@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 1,
+  "id": "RoNMyNewMod",
+  "displayName": "My New Mod",
+  "version": "1.0.0",
+  "description": {
+    "en": "Short description shown on the mod card.",
+    "tr": "Mod kartında gösterilecek kısa açıklama."
+  },
+  "configRelativePath": "scripts/config.lua",
+  "nexusUrl": "https://www.nexusmods.com/readyornot/mods/0000",
+  "settings": [
+    {
+      "key": "Enabled",
+      "type": "bool",
+      "default": true,
+      "advanced": false,
+      "label": {
+        "en": "Enable Mod",
+        "tr": "Modu Etkinleştir"
+      }
+    },
+    {
+      "key": "ToggleKey",
+      "type": "keybind",
+      "default": "F8",
+      "advanced": false,
+      "label": {
+        "en": "Toggle Key",
+        "tr": "Aç/Kapa Tuşu"
+      }
+    },
+    {
+      "key": "Strength",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 3.0,
+      "step": 0.1,
+      "advanced": false,
+      "label": {
+        "en": "Effect Strength",
+        "tr": "Etki Gücü"
+      },
+      "description": {
+        "en": "Controls how strong the runtime effect is.",
+        "tr": "Çalışma zamanı etkisinin gücünü belirler."
+      }
+    },
+    {
+      "key": "Mode",
+      "type": "enum",
+      "default": "balanced",
+      "options": ["subtle", "balanced", "strong"],
+      "advanced": false,
+      "label": {
+        "en": "Preset Mode",
+        "tr": "Hazır Mod"
+      }
+    },
+    {
+      "key": "DebugLog",
+      "type": "bool",
+      "default": false,
+      "advanced": true,
+      "label": {
+        "en": "Debug Logging",
+        "tr": "Hata Ayıklama Günlüğü"
+      }
+    }
+  ]
+}

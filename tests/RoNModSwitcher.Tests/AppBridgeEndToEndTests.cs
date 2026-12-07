@@ -277,7 +277,7 @@ public sealed class AppBridgeEndToEndTests : IDisposable
             Assert.Equal("COPIED", doc.RootElement.GetProperty("result").GetProperty("code").GetString());
             exportedShare = doc.RootElement.GetProperty("result").GetProperty("data").GetString()!;
             Assert.Equal(exportedShare, copiedClipboard);
-            Assert.Contains("RONMODS1:", exportedShare);
+            Assert.Contains("RONMODS2:", exportedShare);
         }
         using (var doc = Send(bridge, "compareSharedProfile", new { rawText = "- pakchunk99-NoCrack_P.pak\n- pakchunk99-FriendMissing.pak\n" }))
         {

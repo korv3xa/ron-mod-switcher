@@ -1,5 +1,5 @@
 ===============================================================================
-  RoN Mod Switcher v1.0.0 — Ready or Not Mod Yöneticisi & Vanilla Geçiş Aracı
+  RoN Mod Switcher v2.0.0 — Ready or Not Mod Yöneticisi & Vanilla Geçiş Aracı
   Vosien Studio
 ===============================================================================
 

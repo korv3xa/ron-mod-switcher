@@ -1,5 +1,5 @@
 ===============================================================================
-  RoN Mod Switcher v1.0.0 — Ready or Not Mod Manager & Vanilla Switcher
+  RoN Mod Switcher v2.0.0 — Ready or Not Mod Manager & Vanilla Switcher
   By Vosien Studio
 ===============================================================================
 

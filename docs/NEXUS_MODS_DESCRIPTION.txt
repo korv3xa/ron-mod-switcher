@@ -1,4 +1,4 @@
-[b][size=5]RoN Mod Switcher v1.0.0 — Ready or Not Mod Manager & Instant Vanilla Switcher[/size][/b]
+[b][size=5]RoN Mod Switcher v2.0.0 — Ready or Not Mod Manager & Instant Vanilla Switcher[/size][/b]
 [i]Built by Vosien Studio[/i]
 
 Tired of manually cutting and pasting [b]~mods[/b] folders or wiping [b]mod.io[/b] cache just to join a public Vanilla lobby — then struggling to remember which mods your Co-Op squad uses?

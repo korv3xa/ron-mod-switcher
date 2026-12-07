@@ -1,5 +1,9 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/RoNModSwitcher.App/RoNModSwitcher.App.csproj" />
+    <Project Path="src/RoNModSwitcher.Core/RoNModSwitcher.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RoNModSwitcher.Tests/RoNModSwitcher.Tests.csproj" />
   </Folder>
 </Solution>

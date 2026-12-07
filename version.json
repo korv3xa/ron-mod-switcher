@@ -1,0 +1,10 @@
+{
+  "latestVersion": "2.0.0",
+  "releaseDate": "2026-12-06",
+  "downloadUrl": "https://www.nexusmods.com/readyornot",
+  "changelog": {
+    "en": "Vosien Mod Manager v2.0.0 — Smart Mod Updater, Map Conflict Filter, Discord Rich Presence, 12-Language UI.",
+    "tr": "Vosien Mod Manager v2.0.0 — Akıllı Mod Güncelleyici, Harita Çakışma Filtresi, Discord Rich Presence, 12 Dil Desteği."
+  },
+  "critical": false
+}

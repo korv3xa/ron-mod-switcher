@@ -1,7 +1,11 @@
 ﻿using System.Diagnostics;
 using System.IO;
+using System.IO.Pipes;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading;
 using System.Windows;
 using System.Windows.Interop;
@@ -16,7 +20,7 @@ public partial class MainWindow : Window
 {
     private const string VirtualOrigin = "https://app.ronmodswitcher.local";
     private const string ResourcePrefix = "RoNModSwitcher.App.wwwroot.";
-    private const string DiscordInviteUrl = "https://discord.gg/29bndFuds3";
+    private const string DiscordInviteUrl = "https://discord.gg/F9dSFqwCxV";
 
     private readonly AppController _controller;
     private readonly AppBridge _bridge;
@@ -24,16 +28,21 @@ public partial class MainWindow : Window
     private readonly CancellationTokenSource _shutdownCts = new();
     private string? _ephemeralUserDataFolder;
 
-    public MainWindow() : this(null)
+    public MainWindow() : this(null, null)
     {
     }
 
-    public MainWindow(EventWaitHandle? bringToFrontEvent)
+    public MainWindow(EventWaitHandle? bringToFrontEvent, string? initialNxmUri = null)
     {
         InitializeComponent();
         _bringToFrontEvent = bringToFrontEvent;
 
-        _controller = new AppController();
+        _controller = new AppController(discordPresence: new DiscordRichPresenceService());
+        if (!string.IsNullOrWhiteSpace(initialNxmUri))
+        {
+            _controller.HandleNxmUri(initialNxmUri);
+        }
+
         _bridge = new AppBridge(
             _controller,
             pickGameFolder: PickGameFolder,
@@ -46,6 +55,68 @@ public partial class MainWindow : Window
         Closed += MainWindow_Closed;
 
         StartBringToFrontListener();
+        StartIpcPipeListener();
+    }
+
+    private void StartIpcPipeListener()
+    {
+        Task.Run(async () =>
+        {
+            while (!_shutdownCts.IsCancellationRequested)
+            {
+                try
+                {
+                    await using var server = new NamedPipeServerStream(
+                        App.IpcPipeName,
+                        PipeDirection.In,
+                        1,
+                        PipeTransmissionMode.Byte,
+                        PipeOptions.Asynchronous);
+
+                    await server.WaitForConnectionAsync(_shutdownCts.Token);
+                    using var reader = new StreamReader(server, Encoding.UTF8, leaveOpen: true);
+                    var line = await reader.ReadLineAsync(_shutdownCts.Token);
+                    if (!string.IsNullOrWhiteSpace(line))
+                    {
+                        var res = _controller.HandleNxmUri(line);
+                        var snap = _controller.GetSnapshot();
+                        var pushJson = JsonSerializer.Serialize(new
+                        {
+                            id = string.Empty,
+                            action = "nxmReceived",
+                            result = res,
+                            snapshot = snap
+                        }, new JsonSerializerOptions
+                        {
+                            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+                        });
+
+                        Dispatcher.Invoke(() =>
+                        {
+                            if (WindowState == WindowState.Minimized)
+                            {
+                                WindowState = WindowState.Normal;
+                            }
+                            Show();
+                            Activate();
+                            if (WebView.CoreWebView2 is not null)
+                            {
+                                WebView.CoreWebView2.PostWebMessageAsJson(pushJson);
+                            }
+                        });
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch
+                {
+                    await Task.Delay(250, _shutdownCts.Token).ConfigureAwait(false);
+                }
+            }
+        });
     }
 
     private void StartBringToFrontListener()
@@ -148,6 +219,7 @@ public partial class MainWindow : Window
     {
         _shutdownCts.Cancel();
         try { WebView?.Dispose(); } catch { }
+        try { _controller.Dispose(); } catch { }
         _shutdownCts.Dispose();
 
         if (!string.IsNullOrWhiteSpace(_ephemeralUserDataFolder))
@@ -189,7 +261,7 @@ public partial class MainWindow : Window
             stream,
             200,
             "OK",
-            $"Content-Type: {contentType}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-cache");
+            $"Content-Type: {contentType}\r\nAccess-Control-Allow-Origin: *\r\nCache-Control: no-store, no-cache, must-revalidate\r\nPragma: no-cache");
     }
 
     private void Core_NavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)

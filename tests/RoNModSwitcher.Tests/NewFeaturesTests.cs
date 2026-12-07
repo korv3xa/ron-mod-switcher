@@ -214,7 +214,7 @@ public sealed class NewFeaturesTests : IDisposable
         };
 
         var exported = share.ExportShareText(coopProfile, localMods);
-        Assert.Contains("RONMODS1:", exported, StringComparison.Ordinal);
+        Assert.Contains("RONMODS2:", exported, StringComparison.Ordinal);
         Assert.Contains("pakchunk99-NoCrackAI_P.pak", exported, StringComparison.Ordinal);
         Assert.DoesNotContain("pakchunk99-ExtraLocal_P.pak", exported, StringComparison.Ordinal);
 
@@ -287,7 +287,7 @@ public sealed class NewFeaturesTests : IDisposable
         var exportRes = controller.ExportProfileShareText("solo");
         Assert.True(exportRes.Success);
         var shareText = Assert.IsType<string>(exportRes.Data);
-        Assert.Contains("RONMODS1:", shareText, StringComparison.Ordinal);
+        Assert.Contains("RONMODS2:", shareText, StringComparison.Ordinal);
 
         // Apply Co-Op via shared list containing only ModA -> disables ModB and turns Checksum off
         var syncRes = controller.ApplySharedToCoop("- pakchunk99-ModA.pak\n- pakchunk99-RemoteOnly.pak\n");

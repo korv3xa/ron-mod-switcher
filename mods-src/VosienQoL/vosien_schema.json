@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "id": "VosienQoL",
+  "displayName": "VosienQoL",
+  "version": "1.0.0",
+  "description": {
+    "en": "All-in-One Quality of Life suite: HQ comfort, PostProcess clarity, HUD toggle, smart callouts, fire mode memory & host tools.",
+    "tr": "Hepsi bir arada yaşam kalitesi paketi: Karargâh konforu, görsel netlik, HUD gizleme, akıllı anons, atış modu hafızası ve sunucu araçları."
+  },
+  "configRelativePath": "Scripts/config.lua",
+  "nexusUrl": "https://www.nexusmods.com/readyornot",
+  "settings": [
+    { "key": "Enabled", "type": "bool", "default": true, "label": { "en": "Enable VosienQoL", "tr": "VosienQoL Etkinleştir" } },
+    { "key": "SafeCoopOnly", "type": "bool", "default": false, "label": { "en": "Safe Co-Op Only (Skip Host Modules)", "tr": "Güvenli Co-Op Modu (Host Modüllerini Atla)" } },
+    { "key": "DebugLogging", "type": "bool", "default": false, "advanced": true, "label": { "en": "Debug Logging", "tr": "Hata Ayıklama Günlüğü" } },
+    { "key": "SdkProbe.Enabled", "type": "bool", "default": false, "advanced": true, "label": { "en": "Enable SDK Probe Keybind", "tr": "SDK Tanı Tuşunu Etkinleştir" } },
+    { "key": "SdkProbe.WriteToFile", "type": "bool", "default": true, "advanced": true, "label": { "en": "Write SDK Dump to File", "tr": "SDK Dökümünü Dosyaya Yaz" } },
+
+    { "key": "Keybinds.ToggleHud", "type": "keybind", "default": "F9", "label": { "en": "Toggle HUD Key", "tr": "HUD Aç/Kapa Tuşu" } },
+    { "key": "Keybinds.ReapplyQoL", "type": "keybind", "default": "F8", "label": { "en": "Re-Apply QoL Key", "tr": "QoL Yeniden Uygula Tuşu" } },
+    { "key": "Keybinds.HqFastTravelCycle", "type": "keybind", "default": "F3", "label": { "en": "HQ Fast Travel Key", "tr": "HQ Hızlı Seyahat Tuşu" } },
+    { "key": "Keybinds.SmartCallout", "type": "keybind", "default": "F4", "label": { "en": "Smart Callout Key", "tr": "Akıllı Sesli Uyarı Tuşu" } },
+    { "key": "Keybinds.InstantRetry", "type": "keybind", "default": "DEL", "label": { "en": "Instant Retry Key (Double-Tap)", "tr": "Anında Yeniden Dene Tuşu (Çift Basış)" } },
+    { "key": "Keybinds.SdkProbeDump", "type": "keybind", "default": "F10", "label": { "en": "SDK Probe Dump Key", "tr": "SDK Tanı Dökümü Tuşu" } },
+
+    { "key": "LobbyAndHQ.Enabled", "type": "bool", "default": true, "label": { "en": "Enable HQ Comfort", "tr": "HQ Konforunu Etkinleştir" } },
+    { "key": "LobbyAndHQ.EnableHqSpeedBoost", "type": "bool", "default": true, "label": { "en": "HQ Walk Speed Boost", "tr": "HQ Yürüme Hızı Artışı" } },
+    { "key": "LobbyAndHQ.HqWalkSpeedMultiplier", "type": "float", "default": 1.35, "min": 1.0, "max": 2.0, "step": 0.05, "label": { "en": "HQ Walk Speed Multiplier", "tr": "HQ Yürüme Hızı Çarpanı" } },
+    { "key": "HqFastTravel.Enabled", "type": "bool", "default": false, "label": { "en": "Enable HQ Fast Travel", "tr": "HQ Hızlı Seyahat" } },
+
+    { "key": "VisualsAndPostProcess.Enabled", "type": "bool", "default": true, "label": { "en": "Enable PostProcess Clarity", "tr": "Görsel Netliği Etkinleştir" } },
+    { "key": "VisualsAndPostProcess.DisableVignette", "type": "bool", "default": true, "label": { "en": "Disable Vignette", "tr": "Kenar Kararmasını Kapat (Vignette)" } },
+    { "key": "VisualsAndPostProcess.DisableChromaticAberration", "type": "bool", "default": true, "label": { "en": "Disable Chromatic Aberration", "tr": "Renk Sapmasını Kapat" } },
+    { "key": "VisualsAndPostProcess.DisableFilmGrain", "type": "bool", "default": true, "label": { "en": "Disable Film Grain", "tr": "Film Kumlanmasını Kapat" } },
+    { "key": "VisualsAndPostProcess.DisableMotionBlur", "type": "bool", "default": true, "label": { "en": "Disable Motion Blur", "tr": "Hareket Bulanıklığını Kapat" } },
+    { "key": "VisualsAndPostProcess.ReduceLensFlares", "type": "bool", "default": false, "label": { "en": "Reduce Lens Flares", "tr": "Mercek Parlamasını Azalt" } },
+    { "key": "VisualsAndPostProcess.ClearMaskVignette", "type": "bool", "default": true, "label": { "en": "Clear Gas Mask Vignette", "tr": "Gaz Maskesi Kararmasını Temizle" } },
+    { "key": "VisualsAndPostProcess.EnableFovOverride", "type": "bool", "default": false, "label": { "en": "Enable FOV Override", "tr": "Görüş Açısı (FOV) Zorla" } },
+    { "key": "VisualsAndPostProcess.TargetFov", "type": "float", "default": 95.0, "min": 70.0, "max": 120.0, "step": 1.0, "label": { "en": "Target FOV", "tr": "Hedef Görüş Açısı (FOV)" } },
+    { "key": "HUDAndUI.Enabled", "type": "bool", "default": true, "label": { "en": "Enable HUD Toggle", "tr": "HUD Gizleme Modülü" } },
+    { "key": "HUDAndUI.StartWithHudHidden", "type": "bool", "default": false, "label": { "en": "Start Mission with HUD Hidden", "tr": "Göreve HUD Gizli Başla" } },
+    { "key": "GearTactical.Enabled", "type": "bool", "default": false, "label": { "en": "Enable Flashlight & NVG Clarity", "tr": "Fener & NVG Netliği" } },
+    { "key": "GearTactical.EnableFlashlightBoost", "type": "bool", "default": true, "label": { "en": "Flashlight Boost", "tr": "Fener Güçlendirme" } },
+    { "key": "GearTactical.FlashlightIntensityMultiplier", "type": "float", "default": 1.35, "min": 0.5, "max": 3.0, "step": 0.05, "label": { "en": "Flashlight Intensity Multiplier", "tr": "Fener Parlaklık Çarpanı" } },
+    { "key": "GearTactical.FlashlightAttenuationMultiplier", "type": "float", "default": 1.25, "min": 0.5, "max": 2.5, "step": 0.05, "label": { "en": "Flashlight Range Multiplier", "tr": "Fener Menzil Çarpanı" } },
+    { "key": "GearTactical.FlashlightOuterConeBonus", "type": "float", "default": 5.0, "min": 0.0, "max": 25.0, "step": 1.0, "label": { "en": "Flashlight Cone Bonus (°)", "tr": "Fener Açı Bonusu (°)" } },
+    { "key": "GearTactical.EnableNvgClarity", "type": "bool", "default": false, "label": { "en": "NVG Exposure Clarity", "tr": "NVG Pozlama Netliği" } },
+    { "key": "GearTactical.NvgExposureOffset", "type": "float", "default": 0.25, "min": -1.0, "max": 1.5, "step": 0.05, "label": { "en": "NVG Exposure Offset", "tr": "NVG Pozlama Ofseti" } },
+
+    { "key": "SmartCallout.Enabled", "type": "bool", "default": false, "label": { "en": "Enable Smart Callout", "tr": "Akıllı Sesli Uyarı" } },
+    { "key": "SmartCallout.Mode", "type": "enum", "default": "Hold", "options": ["Hold", "AutoSight"], "label": { "en": "Callout Mode", "tr": "Uyarı Modu" } },
+    { "key": "SmartCallout.CooldownSec", "type": "float", "default": 2.5, "min": 1.5, "max": 10.0, "step": 0.5, "label": { "en": "Callout Cooldown (sec)", "tr": "Uyarı Bekleme Süresi (sn)" } },
+    { "key": "SmartCallout.MaxSightDistance", "type": "float", "default": 1800.0, "min": 500.0, "max": 4000.0, "step": 100.0, "label": { "en": "Max Sight Distance (cm)", "tr": "Maks. Görüş Mesafesi (cm)" } },
+    { "key": "FireModeMemory.Enabled", "type": "bool", "default": false, "label": { "en": "Enable Fire Mode Memory", "tr": "Atış Modu Hafızası" } },
+    { "key": "FireModeMemory.RestoreDelaySec", "type": "float", "default": 1.0, "min": 0.2, "max": 5.0, "step": 0.1, "label": { "en": "Restore Delay (sec)", "tr": "Geri Yükleme Gecikmesi (sn)" } },
+    { "key": "FireModeMemory.PersistToFile", "type": "bool", "default": true, "label": { "en": "Save Across Sessions", "tr": "Oturumlar Arası Kaydet" } },
+
+    { "key": "InteractionAndGear.Enabled", "type": "bool", "default": false, "label": { "en": "Enable Interaction Speed [Host]", "tr": "Etkileşim Hızlandırma [Host]" } },
+    { "key": "InteractionAndGear.GlobalInteractSpeedMultiplier", "type": "float", "default": 1.25, "min": 0.5, "max": 2.5, "step": 0.05, "label": { "en": "Interaction Speed Multiplier", "tr": "Etkileşim Hızı Çarpanı" } },
+    { "key": "InteractionAndGear.AffectArrestAndCuffs", "type": "bool", "default": true, "label": { "en": "Affect Arrest & Cuffs", "tr": "Kelepçelemeyi Hızlandır" } },
+    { "key": "InteractionAndGear.AffectEvidenceBagging", "type": "bool", "default": true, "label": { "en": "Affect Evidence Bagging", "tr": "Kanıt Toplamayı Hızlandır" } },
+    { "key": "InteractionAndGear.AffectLockpickAndDoors", "type": "bool", "default": true, "label": { "en": "Affect Lockpick & Doors", "tr": "Maymuncuk & Kapıları Hızlandır" } },
+    { "key": "InstantRetry.Enabled", "type": "bool", "default": false, "label": { "en": "Enable Instant Retry [Host]", "tr": "Anında Yeniden Başlatma [Host]" } },
+    { "key": "InstantRetry.DoubleTapWindowSec", "type": "float", "default": 1.5, "min": 0.5, "max": 4.0, "step": 0.25, "label": { "en": "Double-Tap Window (sec)", "tr": "Çift Basış Süresi (sn)" } },
+    { "key": "InstantRetry.DisableInHq", "type": "bool", "default": true, "label": { "en": "Disable in HQ", "tr": "Karargâhta Devre Dışı" } }
+  ]
+}

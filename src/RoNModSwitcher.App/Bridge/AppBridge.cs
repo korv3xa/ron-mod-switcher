@@ -109,6 +109,198 @@ public sealed class AppBridge
             case "getState":
                 return (OperationResult.Ok("STATE_READY", "OK"), true);
 
+            case "pollStatus":
+                return (OperationResult.Ok("STATUS_POLLED", "OK", data: _controller.PollStatus()), false);
+
+            case "getConflictReport":
+                return (_controller.GetConflictReport(), false);
+
+            case "getNxmStatus":
+                return (_controller.GetNxmStatus(), false);
+
+            case "registerNxmHandler":
+                return (_controller.RegisterNxmHandler(), true);
+
+            case "unregisterNxmHandler":
+            {
+                var force = GetBool(payload, "force", defaultValue: false);
+                return (_controller.UnregisterNxmHandler(force), true);
+            }
+
+            case "handleNxmUri":
+            {
+                var uri = GetString(payload, "uri") ?? string.Empty;
+                var res = _controller.HandleNxmUriAsync(uri).GetAwaiter().GetResult();
+                return (res, true);
+            }
+
+            case "setAutoInstallNxm":
+            {
+                var enabled = GetBool(payload, "enabled", defaultValue: true);
+                return (_controller.SetAutoInstallNxm(enabled), true);
+            }
+
+            case "setDiscordRpc":
+            {
+                var enabled = GetBool(payload, "enabled", defaultValue: true);
+                return (_controller.SetDiscordRpc(enabled), true);
+            }
+
+            case "dismissPendingNxm":
+            {
+                var modId = GetInt(payload, "modId");
+                var fileId = GetInt(payload, "fileId");
+                return (_controller.DismissPendingNxm(modId, fileId), true);
+            }
+
+            case "updateModMetadata":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                int? nexusModId = GetNullableInt(payload, "nexusModId");
+                var version = GetString(payload, "version");
+                return (_controller.UpdateModMetadata(modId, nexusModId, version), true);
+            }
+
+            case "saveNexusApiKey":
+            {
+                var apiKey = GetString(payload, "apiKey") ?? string.Empty;
+                var saveRes = _controller.SaveNexusApiKey(apiKey);
+                if (!saveRes.Success) return (saveRes, true);
+                var valRes = Task.Run(() => _controller.ValidateNexusKeyAsync()).GetAwaiter().GetResult();
+                return (valRes, true);
+            }
+
+            case "clearNexusApiKey":
+                return (_controller.ClearNexusApiKey(), true);
+
+            case "validateNexusKey":
+            {
+                var res = Task.Run(() => _controller.ValidateNexusKeyAsync()).GetAwaiter().GetResult();
+                return (res, true);
+            }
+
+            case "matchModsByMd5":
+            {
+                var res = Task.Run(() => _controller.MatchModsByMd5Async()).GetAwaiter().GetResult();
+                return (res, true);
+            }
+
+            case "checkModUpdates":
+            {
+                var res = Task.Run(() => _controller.CheckModUpdatesAsync()).GetAwaiter().GetResult();
+                return (res, true);
+            }
+
+            case "smartCheckModUpdates":
+            {
+                var res = Task.Run(() => _controller.SmartCheckAndMatchUpdatesAsync()).GetAwaiter().GetResult();
+                return (res, true);
+            }
+
+            case "updateSingleMod":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                var nexusModId = GetInt(payload, "nexusModId");
+                var fileId = GetInt(payload, "fileId");
+                var res = Task.Run(() => _controller.UpdateSingleModFromNexusAsync(modId, nexusModId, fileId > 0 ? fileId : null)).GetAwaiter().GetResult();
+                if (res.Success && res.Code == "OPEN_NEXUS_FILES_PAGE" && res.Data is not null)
+                {
+                    var urlProp = res.Data.GetType().GetProperty("url")?.GetValue(res.Data)?.ToString();
+                    if (!string.IsNullOrWhiteSpace(urlProp))
+                    {
+                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(urlProp) { UseShellExecute = true }); } catch { }
+                    }
+                }
+                return (res, true);
+            }
+
+            case "checkAppUpdate":
+            {
+                var manual = GetBool(payload, "manual", false);
+                var res = Task.Run(() => _controller.CheckAppUpdateAsync(manual)).GetAwaiter().GetResult();
+                return (res, false);
+            }
+
+            case "dismissAppUpdate":
+            {
+                var version = GetString(payload, "version");
+                return (_controller.DismissAppUpdate(version), true);
+            }
+
+            case "openAppUpdateDownload":
+            {
+                var url = AppUpdateService.ValidateDownloadUrl(GetString(payload, "url"));
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+                    return (OperationResult.Ok("APP_UPDATE_DOWNLOAD_OPENED", "Opened download page.", data: new { url }), false);
+                }
+                catch (Exception ex)
+                {
+                    return (OperationResult.Fail("APP_UPDATE_DOWNLOAD_OPEN_FAILED", ex.Message), false);
+                }
+            }
+
+            case "installNxmLink":
+            {
+                var modId = GetInt(payload, "modId");
+                var fileId = GetInt(payload, "fileId");
+                return (_controller.StartInstallNxmLink(modId, fileId), true);
+            }
+
+            case "updateModFromNexus":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                return (_controller.StartUpdateModFromNexus(modId, OpenExternalUrlSafe), true);
+            }
+
+            case "cancelDownload":
+                return (_controller.CancelDownload(), true);
+
+            case "prioritizeModOver":
+            {
+                var winnerModId = GetString(payload, "winnerModId") ?? string.Empty;
+                var loserModId = GetString(payload, "loserModId") ?? string.Empty;
+                return (_controller.PrioritizeModOver(winnerModId, loserModId), true);
+            }
+
+            case "resetModPriority":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                return (_controller.ResetModPriority(modId), true);
+            }
+
+            case "downloadMissingSharedMods":
+            {
+                var rawText = GetString(payload, "rawText");
+                var list = new List<MissingSharedModDto>();
+                if (payload.ValueKind == JsonValueKind.Object &&
+                    payload.TryGetProperty("missingMods", out var arr) &&
+                    arr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in arr.EnumerateArray())
+                    {
+                        var dto = JsonSerializer.Deserialize<MissingSharedModDto>(item.GetRawText(), JsonOptions);
+                        if (dto is not null) list.Add(dto);
+                    }
+                }
+                return (_controller.StartDownloadMissingCoopMods(list, rawText), true);
+            }
+
+            case "analyzeLatestCrash":
+                return (_controller.AnalyzeLatestCrash(), false);
+
+            case "openCrashFolder":
+            {
+                var folder = _controller.GetCrashOrLogsFolder();
+                if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+                {
+                    return (OperationResult.Fail("CRASH_FOLDER_MISSING", "No Saved\\Crashes or Saved\\Logs folder found yet."), false);
+                }
+                OpenFolder(folder);
+                return (OperationResult.Ok("OPENED", "Opened crash/logs folder."), false);
+            }
+
             case "dismissNotice":
                 return (_controller.DismissMigrationNotice(), true);
 
@@ -256,6 +448,15 @@ public sealed class AppBridge
                 return (_controller.SetChecksumDisabled(disable), true);
             }
 
+            case "getIntroSkipStatus":
+                return (_controller.GetIntroSkipStatus(), false);
+
+            case "setIntroSkipEnabled":
+            {
+                var enabled = GetBool(payload, "enabled");
+                return (_controller.SetIntroSkipEnabled(enabled), true);
+            }
+
             case "deleteMod":
             {
                 var modId = GetString(payload, "modId") ?? string.Empty;
@@ -369,6 +570,55 @@ public sealed class AppBridge
                 return (OperationResult.Ok("OPENED_URL", "Opened external link."), false);
             }
 
+            case "setVosienModEnabled":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                var enabled = GetBool(payload, "enabled");
+                return (_controller.SetVosienModEnabled(modId, enabled), true);
+            }
+
+            case "saveVosienModConfig":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                var updates = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                if (payload.ValueKind == JsonValueKind.Object &&
+                    payload.TryGetProperty("updates", out var updEl) &&
+                    updEl.ValueKind == JsonValueKind.Object)
+                {
+                    foreach (var prop in updEl.EnumerateObject())
+                    {
+                        updates[prop.Name] = prop.Value.ValueKind switch
+                        {
+                            JsonValueKind.True => "true",
+                            JsonValueKind.False => "false",
+                            JsonValueKind.Number => prop.Value.GetRawText(),
+                            JsonValueKind.String => prop.Value.GetString() ?? string.Empty,
+                            _ => prop.Value.ToString()
+                        };
+                    }
+                }
+                return (_controller.SaveVosienModConfig(modId, updates), true);
+            }
+
+            case "installVosienModFromNexus":
+            {
+                var modId = GetString(payload, "modId") ?? string.Empty;
+                var res = _controller.InstallVosienModFromNexusAsync(modId).GetAwaiter().GetResult();
+                if (res.Success && res.Code == "OPEN_NEXUS_FILES_PAGE" && res.Data is not null)
+                {
+                    var urlProp = res.Data.GetType().GetProperty("url")?.GetValue(res.Data)?.ToString();
+                    if (!string.IsNullOrWhiteSpace(urlProp))
+                    {
+                        try
+                        {
+                            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(urlProp) { UseShellExecute = true });
+                        }
+                        catch { /* Ignore browser launch failure in headless/test */ }
+                    }
+                }
+                return (res, true);
+            }
+
             default:
                 return (OperationResult.Fail("UNKNOWN_ACTION", $"Unknown action '{action}'."), false);
         }
@@ -407,6 +657,21 @@ public sealed class AppBridge
         return paths;
     }
 
+    private void OpenExternalUrlSafe(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+            return;
+
+        if (_openExternalUrlOverride is not null)
+        {
+            _openExternalUrlOverride(uri.ToString());
+        }
+        else
+        {
+            Process.Start(new ProcessStartInfo { FileName = uri.ToString(), UseShellExecute = true });
+        }
+    }
+
     private void OpenFolder(string path)
     {
         if (_openFolderOverride is not null)
@@ -441,5 +706,23 @@ public sealed class AppBridge
             JsonValueKind.False => false,
             _ => defaultValue
         };
+    }
+
+    private static int GetInt(JsonElement el, string name, int defaultValue = 0)
+    {
+        if (el.ValueKind != JsonValueKind.Object) return defaultValue;
+        if (!el.TryGetProperty(name, out var prop)) return defaultValue;
+        if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out int v)) return v;
+        if (prop.ValueKind == JsonValueKind.String && int.TryParse(prop.GetString(), out int sv)) return sv;
+        return defaultValue;
+    }
+
+    private static int? GetNullableInt(JsonElement el, string name)
+    {
+        if (el.ValueKind != JsonValueKind.Object) return null;
+        if (!el.TryGetProperty(name, out var prop) || prop.ValueKind == JsonValueKind.Null) return null;
+        if (prop.ValueKind == JsonValueKind.Number && prop.TryGetInt32(out int v) && v > 0) return v;
+        if (prop.ValueKind == JsonValueKind.String && int.TryParse(prop.GetString(), out int sv) && sv > 0) return sv;
+        return null;
     }
 }

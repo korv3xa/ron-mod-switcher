@@ -17,14 +17,14 @@
     <AssemblyName>RoNModSwitcher</AssemblyName>
     <RootNamespace>RoNModSwitcher.App</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Product>RoN Mod Switcher</Product>
-    <Company>Vosien Studio</Company>
-    <Authors>Vosien Studio</Authors>
-    <Copyright>Copyright © 2026 Vosien Studio</Copyright>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.0.0.0</FileVersion>
-    <Description>Ready or Not Mod &amp; Online Profile Switcher by Vosien Studio</Description>
+    <Product>Vosien Mod Manager</Product>
+    <Company>Vosien Labs</Company>
+    <Authors>Vosien Labs</Authors>
+    <Copyright>Copyright © 2026 Vosien Labs</Copyright>
+    <Version>2.0.0</Version>
+    <AssemblyVersion>2.0.0.0</AssemblyVersion>
+    <FileVersion>2.0.0.0</FileVersion>
+    <Description>Ready or Not Mod &amp; Online Profile Switcher by Vosien Labs</Description>
   </PropertyGroup>
 
   <ItemGroup>

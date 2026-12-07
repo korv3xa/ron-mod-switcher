@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "mods": [
+    {
+      "id": "RoNNVGIRSync",
+      "displayName": "NVG & IR Laser Sync",
+      "version": "1.0.1",
+      "description": {
+        "en": "Auto-switches visible flashlight/laser and IR laser when toggling NVGs.",
+        "tr": "Gece görüşü açıldığında görünür fener/lazeri kapatıp IR lazeri otomatik açar."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNSmartMagRepack",
+      "displayName": "Smart Mag Repack",
+      "version": "1.2.0",
+      "description": {
+        "en": "Repacks partial magazines step-by-step with Low-Ready stance and ammo audio.",
+        "tr": "Yarım kalmış şarjörleri Low-Ready duruşu ve mühimmat sesleriyle adım adım birleştirir."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNSmartLoadout",
+      "displayName": "Smart Map Loadout",
+      "version": "1.0.1",
+      "description": {
+        "en": "Saves and auto-applies per-map equipment presets inside HQ.",
+        "tr": "HQ içinde haritaya özel ekipman ön ayarlarını kaydeder ve otomatik uygular."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNLiveRankHUD",
+      "displayName": "Live S-Rank HUD",
+      "version": "2.0.0",
+      "description": {
+        "en": "Displays live mission score, projected rank (S-F), and ROE penalties.",
+        "tr": "Görev sırasında canlı puan, öngörülen rütbe (S-F) ve ROE cezalarını gösterir."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNClearShield",
+      "displayName": "Clear Tactical Shield",
+      "version": "1.0.0",
+      "description": {
+        "en": "Makes tactical/ballistic shield glass clear at runtime without editing .pak files.",
+        "tr": "Taktik/balistik kalkan camını .pak dosyalarına dokunmadan çalışma anında şeffaflaştırır."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNRescueUnstuck",
+      "displayName": "Evidence Rescue",
+      "version": "1.0.0",
+      "description": {
+        "en": "Recovers floor-clipped or unreachable weapons/evidence safely without breaking S-Rank.",
+        "tr": "Zemine gömülen veya erişilemeyen kanıt ve silahları S-Rank'i bozmadan güvenle kurtarır."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNGen12ExtendedMag",
+      "displayName": "Gen-12 Extended Mag",
+      "version": "1.0.0",
+      "description": {
+        "en": "Upgrades Genesis Arms Gen-12 shotgun magazine capacity (default 10) with anti-refill protection and optional visual magazine extension.",
+        "tr": "Genesis Arms Gen-12 pompalı tüfeğin şarjör kapasitesini (varsayılan 10) taşma koruması ve isteğe bağlı görsel uzatma ile yükseltir."
+      },
+      "configRelativePath": "scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    }
+  ]
+}

@@ -4,20 +4,20 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>RoN Mod Switcher</title>
+  <title>Vosien Mod Manager</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="workspace-shell">
+  <div class="workspace-shell app-boot">
     <!-- Left Architectural Sidebar -->
     <aside class="sidebar">
       <div class="sidebar-brand">
-        <img src="logo.png" alt="Vosien Studio" class="brand-mark" width="36" height="36">
+        <img src="logo.png" alt="Vosien Labs" class="brand-mark" width="36" height="36">
         <div class="brand-meta">
-          <span class="brand-studio" data-i18n="studioBadge">Vosien Studio</span>
+          <span class="brand-studio" lang="en" data-i18n="studioBadge">VOSIEN LABS</span>
           <div class="brand-name-row">
-            <h1 class="brand-name" data-i18n="appTitle">RoN Mod Switcher</h1>
-            <span class="brand-ver" id="appVersionBadge">v1.0.0</span>
+            <h1 class="brand-name" data-i18n="appTitle">Vosien Mod Manager</h1>
+            <span class="brand-ver" id="appVersionBadge">v2.0.0</span>
           </div>
         </div>
       </div>
@@ -48,18 +48,34 @@
 
         <button type="button"
                 role="tab"
+                id="tab-vosien"
+                class="nav-item"
+                aria-selected="false"
+                data-tab="vosien">
+          <span class="nav-num">03</span>
+          <span class="nav-text" data-i18n="tabVosien">Vosien Suite</span>
+          <span class="nav-count" id="vosienTabCounter">0</span>
+        </button>
+
+        <button type="button"
+                role="tab"
                 id="tab-settings"
                 class="nav-item"
                 aria-selected="false"
                 data-tab="settings">
-          <span class="nav-num">03</span>
-          <span class="nav-text" data-i18n="tabSettings">Settings &amp; Studio</span>
+          <span class="nav-num">04</span>
+          <span class="nav-text" data-i18n="tabSettings">Settings &amp; Labs</span>
         </button>
       </nav>
 
       <div class="sidebar-footer">
+        <button type="button" id="btnAppUpdateBadge" class="app-update-badge" hidden>
+          <span class="app-update-dot"></span>
+          <span id="appUpdateBadgeText">v2.1.0 Available ↑</span>
+        </button>
+
         <div class="telemetry-block">
-          <div class="telemetry-row" id="platformChip" title="">
+          <div class="telemetry-row" id="platformChip" data-tooltip="">
             <span class="tele-key" data-i18n="sidebarPlatformLabel">PLATFORM</span>
             <span class="tele-val">
               <span class="status-dot" id="platformDot"></span>
@@ -77,10 +93,21 @@
         </div>
 
         <div class="sidebar-bottom-bar">
-          <div class="lang-switch" role="group" aria-label="Language">
-            <button type="button" class="lang-btn" id="btnLangTr" data-lang="tr">TR</button>
-            <button type="button" class="lang-btn" id="btnLangEn" data-lang="en">EN</button>
-          </div>
+          <select id="langSelect" class="lang-select" aria-label="Language">
+            <option value="auto">Auto (System)</option>
+            <option value="en">English</option>
+            <option value="tr">Türkçe</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="it">Italiano</option>
+            <option value="pt">Português</option>
+            <option value="pl">Polski</option>
+            <option value="ru">Русский</option>
+            <option value="zh">简体中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
 
           <button type="button" class="discord-link-btn" id="btnJoinDiscordFooter">
             <span data-i18n="footerDiscord">Discord</span>
@@ -152,6 +179,7 @@
               <h3 class="section-title" data-i18n="profilesTitle">Quick Profiles</h3>
             </div>
             <div class="toolbar-group">
+              <button type="button" class="btn btn-outline" id="btnOpenCrashDoctor" data-i18n="btnCrashDoctor">Crash Doctor</button>
               <button type="button" class="btn btn-outline" id="btnOpenShareCompare" data-i18n="btnShareCompare">Share / Compare</button>
               <button type="button" class="btn btn-outline" id="btnOpenNewProfile" data-i18n="btnNewProfile">+ New Profile</button>
             </div>
@@ -171,10 +199,47 @@
               <h3 class="section-title" data-i18n="modsTitle">Individual Mod Manager</h3>
             </div>
             <div class="toolbar-group">
+              <button type="button" class="btn btn-outline" id="btnCheckUpdatesMods" data-i18n="btnCheckModUpdates">Check Updates</button>
               <button type="button" class="btn btn-solid" id="btnAddMods" data-i18n="btnAddMods">+ Add Mods</button>
               <button type="button" class="btn btn-outline" id="btnOpenModsFolder" data-i18n="btnOpenModsFolder">~mods Folder</button>
               <button type="button" class="btn btn-ghost" id="btnRefreshMods" data-i18n="btnRefresh">Refresh</button>
             </div>
+          </div>
+
+          <!-- Active Download Progress Bar -->
+          <div id="downloadProgressBar" class="download-bar" hidden>
+            <div class="download-bar-top">
+              <strong id="downloadFileLabel">—</strong>
+              <div class="toolbar-group">
+                <span id="downloadPercentLabel" class="mono-code">0%</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnCancelDownload" data-i18n="btnCancel">Cancel</button>
+              </div>
+            </div>
+            <div class="download-track">
+              <div id="downloadFill" class="download-fill" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Pending nxm:// Queue -->
+          <div id="nxmQueueContainer" class="nxm-queue-box" hidden>
+            <div class="nxm-queue-head">
+              <div>
+                <h4 class="modio-title" data-i18n="nxmQueueTitle">Pending Nexus Mods (nxm://)</h4>
+              </div>
+            </div>
+            <div id="nxmQueueList" class="nxm-queue-list"></div>
+          </div>
+
+          <!-- Conflict Summary Bar -->
+          <div id="conflictSummaryBar" class="conflict-bar" hidden>
+            <div class="conflict-bar-copy">
+              <span class="status-dot" id="conflictBarDot"></span>
+              <div>
+                <strong id="conflictBarTitle">—</strong>
+                <span id="conflictBarSub" class="conflict-bar-sub"></span>
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="btnInspectConflicts" data-i18n="btnInspectConflicts">Inspect</button>
           </div>
 
           <!-- Filter & Search Bar -->
@@ -197,6 +262,18 @@
             </div>
           </div>
 
+          <!-- Category Filter Chips -->
+          <div id="categoryFilterBar" class="category-chips" role="group" aria-label="Category filter">
+            <button type="button" class="cat-chip is-active" data-cat="all" data-i18n="catAll">All</button>
+            <button type="button" class="cat-chip" data-cat="weapons" data-i18n="catWeapons">Weapons</button>
+            <button type="button" class="cat-chip" data-cat="maps" data-i18n="catMaps">Maps</button>
+            <button type="button" class="cat-chip" data-cat="audio" data-i18n="catAudio">Audio</button>
+            <button type="button" class="cat-chip" data-cat="ai" data-i18n="catAi">AI</button>
+            <button type="button" class="cat-chip" data-cat="gear" data-i18n="catGear">Gear</button>
+            <button type="button" class="cat-chip" data-cat="visuals" data-i18n="catVisuals">Visuals</button>
+            <button type="button" class="cat-chip" data-cat="gameplay" data-i18n="catGameplay">Gameplay</button>
+          </div>
+
           <!-- Clean Architectural Table-Style Mods List -->
           <div id="modsList" class="mods-table"></div>
 
@@ -211,14 +288,62 @@
         </div>
       </section>
 
-      <!-- TAB 3: SETTINGS & STUDIO -->
+      <!-- TAB 3: VOSIEN SUITE CUSTOMIZER -->
+      <section role="tabpanel" id="panel-vosien" aria-labelledby="tab-vosien" class="tab-panel" hidden>
+        <div class="panel-wrap">
+          <div class="section-header-row">
+            <div>
+              <span class="eyebrow" data-i18n="vosienEyebrow">UE4SS MOD CUSTOMIZER</span>
+              <h2 class="section-title" data-i18n="vosienTitle">Vosien Suite &amp; Hotkeys</h2>
+              <p class="section-sub" data-i18n="vosienSubtitle">Customize keybinds, timings, and behavior of your installed Vosien Labs UE4SS mods.</p>
+            </div>
+          </div>
+
+          <div id="vosienVanillaBanner" class="alert-strip alert-autumn" hidden>
+            <div class="alert-copy">
+              <strong data-i18n="vosienVanillaTitle">UE4SS Disabled (Vanilla Mode)</strong>
+              <span data-i18n="vosienVanillaDesc">dwmapi.dll is safely stashed while Vanilla mode is active. Switch to Solo or Co-Op to re-enable UE4SS.</span>
+            </div>
+          </div>
+
+          <div id="vosienNoUe4ssBanner" class="alert-strip alert-warn" hidden>
+            <div class="alert-copy">
+              <strong data-i18n="vosienNoUe4ssTitle">RE-UE4SS Not Detected</strong>
+              <span data-i18n="vosienNoUe4ssDesc">Install RE-UE4SS into ReadyOrNot\Binaries\Win64\ue4ss to enable Lua mods.</span>
+            </div>
+            <a href="https://github.com/UE4SS-RE/RE-UE4SS/releases" target="_blank" rel="noopener" class="btn btn-outline btn-sm" data-i18n="vosienGetUe4ssBtn">Get RE-UE4SS</a>
+          </div>
+
+          <div id="vosienQolConflictBanner" class="alert-strip alert-warn" hidden>
+            <div class="alert-copy">
+              <strong data-i18n="vosienQolConflictTitle">VosienQoL Conflict Warning</strong>
+              <span data-i18n="vosienQolConflictWarning">Having VosienQoL (All-in-One) active alongside standalone Vosien mods may cause double-hook and HUD conflicts. Use only one.</span>
+            </div>
+          </div>
+
+          <div id="vosienConflictBanner" class="alert-strip alert-warn" hidden>
+            <div class="alert-copy">
+              <strong data-i18n="vosienConflictTitle">Hotkey Conflict Detected</strong>
+              <span id="vosienConflictText"></span>
+            </div>
+          </div>
+
+          <div id="vosienModsList" class="vosien-grid"></div>
+          <details id="vosienUninstalledSection" class="vosien-uninstalled-section" hidden>
+            <summary id="vosienUninstalledSummary" class="vosien-uninstalled-summary"></summary>
+            <div id="vosienUninstalledList" class="vosien-grid"></div>
+          </details>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS & STUDIO -->
       <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" class="tab-panel" hidden>
         <div class="panel-wrap settings-stack">
           <!-- Platform & Install Block -->
           <div class="arch-box">
             <div class="box-head">
               <div>
-                <span class="eyebrow">01 // ENVIRONMENT</span>
+                <span class="eyebrow" data-i18n="settingsEyebrowEnv">01 // ENVIRONMENT</span>
                 <h3 class="section-title" data-i18n="settingsPlatformTitle">Game Installation &amp; Platform</h3>
                 <p class="section-sub" data-i18n="settingsPlatformDesc">Both Steam and Epic Games installs are auto-detected.</p>
               </div>
@@ -239,7 +364,7 @@
 
           <!-- Launch & Switch Preferences -->
           <div class="arch-box">
-            <span class="eyebrow">02 // EXECUTION</span>
+            <span class="eyebrow" data-i18n="settingsEyebrowExec">02 // EXECUTION</span>
             <h3 class="section-title" data-i18n="settingsLaunchTitle">Launch &amp; Switch Preferences</h3>
 
             <div class="form-grid">
@@ -267,23 +392,107 @@
                 <button type="button" class="btn btn-solid" id="btnSavePreferences" data-i18n="btnSavePrefs">Save Preferences</button>
               </div>
             </div>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <div style="min-width:0;flex:1;">
+                <div style="font-weight:600;font-size:12.5px;" data-i18n="introSkipLabel">Skip Startup Intro Videos</div>
+                <div class="section-sub" style="margin:2px 0 0;font-size:11.5px;" data-i18n="introSkipDesc">Safely hide startup logo/engine movies without deleting files.</div>
+                <div id="introSkipMeta" class="mono-code" style="margin-top:4px;font-size:11px;color:var(--text-muted);">—</div>
+              </div>
+              <input type="checkbox" id="toggleIntroSkip" class="arch-switch">
+            </div>
           </div>
 
-          <!-- Vosien Studio & Discord Support -->
+          <!-- Nexus Mods (nxm://) Integration -->
+          <div class="arch-box">
+            <div class="box-head">
+              <div>
+                <span class="eyebrow">03 // NEXUS MODS (nxm://)</span>
+                <h3 class="section-title" data-i18n="nxmSettingsTitle">Nexus Mods (nxm://) Integration</h3>
+                <p class="section-sub" data-i18n="nxmSettingsDesc">Handle "Mod Manager Download" links from Nexus Mods directly in Vosien Mod Manager.</p>
+              </div>
+              <div class="toolbar-group">
+                <span class="nxm-status-pill" id="nxmStatusPill">
+                  <span class="status-dot" id="nxmStatusDot"></span>
+                  <span id="nxmStatusText">—</span>
+                </span>
+              </div>
+            </div>
+
+            <div id="nxmGuideStrip" class="nxm-guide-strip" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px;">
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-canvas);font-size:11.5px;">
+                <span id="nxmStep1Check" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--autumn-tint);color:var(--autumn-soft);font-weight:700;flex-shrink:0;">1</span>
+                <span data-i18n="nxmGuideStep1">Register nxm:// Handler</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-canvas);font-size:11.5px;">
+                <span id="nxmStep2Check" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--autumn-tint);color:var(--autumn-soft);font-weight:700;flex-shrink:0;">2</span>
+                <span data-i18n="nxmGuideStep2">Save Nexus API Key</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-canvas);font-size:11.5px;">
+                <span id="nxmStep3Check" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--autumn-tint);color:var(--autumn-soft);font-weight:700;flex-shrink:0;">3</span>
+                <span data-i18n="nxmGuideStep3">Auto-Install Ready (.pak &amp; UE4SS)</span>
+              </div>
+            </div>
+
+            <div class="nxm-top-row">
+              <label class="setting-row-inline nxm-auto-toggle">
+                <span data-i18n="autoInstallNxmLabel">Auto-download &amp; install nxm:// links</span>
+                <input type="checkbox" id="toggleAutoInstallNxm" class="arch-switch" checked>
+              </label>
+              <button type="button" class="btn btn-solid btn-sm" id="btnRegisterNxm" data-i18n="btnRegisterNxm">Register nxm:// Handler</button>
+            </div>
+
+            <div class="share-divider" style="margin: 12px 0;"></div>
+
+            <div class="nexus-api-block">
+              <div class="dialog-head-row">
+                <span class="field-label" data-i18n="nexusApiKeyLabel">Personal Nexus Mods API Key</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnOpenNexusApiPage" data-i18n="btnGetApiKey">Get API Key →</button>
+              </div>
+              <div class="nxm-test-row">
+                <input type="password" id="inputNexusApiKey" class="arch-input nxm-test-input mono-code" placeholder="••••••••••••••••••••••••">
+                <button type="button" class="btn btn-autumn btn-sm" id="btnSaveNexusKey" data-i18n="btnSaveNexusKey">Save &amp; Validate</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnClearNexusKey" data-i18n="btnClearNexusKey">Clear Key</button>
+              </div>
+              <div class="nexus-api-hint" data-i18n="nexusApiPersonalHint">Scroll to the bottom of the page and copy your "Personal API Key" (do not use other app keys).</div>
+              <div id="nexusAccountStatusLine" class="command-sub" style="margin-top: 8px;">—</div>
+            </div>
+
+            <details class="nxm-advanced">
+              <summary class="nxm-advanced-summary" data-i18n="nxmAdvancedLabel">Advanced</summary>
+              <div class="nxm-advanced-body">
+                <div class="ini-line">
+                  <span class="ini-label" data-i18n="nxmCommandLabel">Registered Handler:</span>
+                  <code id="nxmCommandValue" class="mono-code">—</code>
+                </div>
+                <div class="toolbar-group nxm-actions-row">
+                  <button type="button" class="btn btn-outline btn-sm" id="btnReregisterNxm" data-i18n="btnReregisterNxm">Re-register nxm:// Handler</button>
+                  <button type="button" class="btn btn-outline btn-sm" id="btnUnregisterNxm" data-i18n="btnUnregisterNxm">Unregister</button>
+                </div>
+                <div class="nxm-test-row">
+                  <input type="text" id="inputTestNxmUri" class="arch-input nxm-test-input mono-code" placeholder="nxm://readyornot/mods/1234/files/5678?key=...&expires=...">
+                  <button type="button" class="btn btn-outline btn-sm" id="btnTestNxmUri" data-i18n="btnTestNxmUri">Queue nxm:// Link</button>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Vosien Labs & Discord Support -->
           <div class="arch-box studio-grid">
             <div class="studio-info">
               <div class="studio-brand-row">
-                <img src="logo.png" alt="Vosien Studio" width="40" height="40">
+                <img src="logo.png" alt="Vosien Labs" width="40" height="40">
                 <div>
-                  <h3 class="section-title">RoN Mod Switcher</h3>
-                  <span class="studio-sub">Vosien Studio · v1.0.0</span>
+                  <h3 class="section-title" data-i18n="appTitle">Vosien Mod Manager</h3>
+                  <span class="studio-sub" lang="en">VOSIEN LABS · v2.0.0</span>
                 </div>
               </div>
               <p class="studio-desc" data-i18n="aboutDesc">
-                RoN Mod Switcher performs instant same-volume moves without copying gigabytes of files.
+                Vosien Mod Manager performs instant same-volume moves without copying gigabytes of files.
               </p>
               <div class="studio-version-bar">
                 <button type="button" class="btn btn-outline btn-sm" id="btnCheckUpdates" data-i18n="btnCheckUpdates">Version Info</button>
+                <button type="button" class="btn btn-solid btn-sm" id="btnSettingsAppUpdateDownload" hidden>Download →</button>
                 <span id="updateStatusText" class="update-status-text"></span>
               </div>
             </div>
@@ -291,13 +500,20 @@
             <div class="support-box">
               <span class="eyebrow">DISCORD SUPPORT</span>
               <h4 data-i18n="discordCardTitle">Community &amp; Support</h4>
-              <p data-i18n="discordCardDesc">Join the official Vosien Studio Discord server for support and updates.</p>
+              <p data-i18n="discordCardDesc">Join the official Vosien Labs Discord server for support and updates.</p>
               <div class="support-actions">
-                <code class="discord-url">discord.gg/29bndFuds3</code>
+                <code class="discord-url">discord.gg/F9dSFqwCxV</code>
                 <button type="button" class="btn btn-autumn" id="btnJoinDiscordSettings">
                   <span data-i18n="btnJoinDiscord">Join Discord Server</span>
                   <span aria-hidden="true">→</span>
                 </button>
+              </div>
+              <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:600;font-size:12.5px;" data-i18n="discordRpcLabel">Discord Rich Presence</div>
+                  <div class="section-sub" style="margin:2px 0 0;font-size:11.5px;" data-i18n="discordRpcDesc">Show active Ready or Not status, profile &amp; mod count on Discord.</div>
+                </div>
+                <input type="checkbox" id="toggleDiscordRpc" class="arch-switch" checked>
               </div>
             </div>
           </div>
@@ -396,7 +612,10 @@
         <div class="toolbar-group">
           <button type="button" id="btnCompareShared" class="btn btn-solid btn-sm" data-i18n="btnCompareNow">Compare</button>
           <button type="button" id="btnSyncCoopFromShare" class="btn btn-autumn btn-sm" hidden data-i18n="btnSyncCoop">Sync Co-Op Profile</button>
+          <button type="button" id="btnDownloadMissingCoop" class="btn btn-solid btn-sm" hidden>Download All Missing</button>
         </div>
+        <p id="shareFreeNote" class="dialog-note" hidden data-i18n="shareFreeNote"></p>
+        <div id="shareVersionMismatchBox" class="compare-mismatch-box" hidden></div>
 
         <div id="compareResultBox" class="compare-grid" hidden>
           <div class="compare-col">
@@ -416,6 +635,109 @@
     </div>
   </dialog>
 
+  <!-- Native Modal: Mod Conflict Analysis -->
+  <dialog id="conflictDialog" class="arch-dialog arch-dialog-wide" aria-labelledby="conflictDialogTitle">
+    <div class="dialog-body">
+      <div class="dialog-head-row">
+        <div>
+          <span class="eyebrow" data-i18n="conflictModalEyebrow">ASSET &amp; PAK CONFLICT ANALYSIS</span>
+          <h2 id="conflictDialogTitle" data-i18n="conflictModalTitle">Mod Conflict Report</h2>
+        </div>
+        <button type="button" id="btnCloseConflictDialog" class="btn btn-ghost btn-sm" data-i18n="btnClose">Close</button>
+      </div>
+
+      <p class="dialog-note" id="conflictDialogSummary"></p>
+      <div id="conflictPairsList" class="conflict-list scroller"></div>
+
+      <div id="conflictUnreadableBox" class="conflict-unreadable-box" hidden>
+        <strong id="conflictUnreadableTitle"></strong>
+        <ul id="conflictUnreadableList" class="compare-list"></ul>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Crash Doctor -->
+  <dialog id="crashDoctorDialog" class="arch-dialog arch-dialog-wide" aria-labelledby="crashDoctorDialogTitle">
+    <div class="dialog-body">
+      <div class="dialog-head-row">
+        <div>
+          <span class="eyebrow" data-i18n="crashDoctorEyebrow">DIAGNOSTICS // CRASH DOCTOR</span>
+          <h2 id="crashDoctorDialogTitle" data-i18n="crashDoctorTitle">Crash &amp; Log Analyzer</h2>
+        </div>
+        <button type="button" id="btnCloseCrashDialog" class="btn btn-ghost btn-sm" data-i18n="btnClose">Close</button>
+      </div>
+
+      <div class="toolbar-group">
+        <button type="button" id="btnRescanCrash" class="btn btn-outline btn-sm" data-i18n="btnRescanCrash">Rescan</button>
+        <button type="button" id="btnOpenCrashFolder" class="btn btn-outline btn-sm" data-i18n="btnOpenCrashFolder">Open Log Folder</button>
+        <button type="button" id="btnSwitchDx11Crash" class="btn btn-autumn btn-sm" hidden data-i18n="btnSwitchDx11">Set Launch Mode to DX11</button>
+      </div>
+
+      <div id="crashCleanBox" class="empty-box" hidden>
+        <h4 data-i18n="crashCleanTitle">No Recent Crash Found</h4>
+        <p data-i18n="crashCleanDesc">No recent crash dumps or fatal errors were detected. Your setup looks healthy.</p>
+      </div>
+
+      <div id="crashDataBox" class="crash-data-box" hidden>
+        <div class="crash-meta-row">
+          <span id="crashCategoryBadge" class="mod-conflict-pill">—</span>
+          <span id="crashTimeLabel" class="mono-code">—</span>
+        </div>
+        <div id="crashErrorSummary" class="crash-error-summary mono-code"></div>
+        <div id="crashRecommendationBox" class="crash-rec-box"></div>
+        <div id="crashSuspectsList" class="conflict-list scroller"></div>
+
+        <details class="conflict-details">
+          <summary data-i18n="crashSnippetToggle">Show Raw Log / Error Snippet</summary>
+          <ul id="crashLogSnippetList" class="conflict-paths-list"></ul>
+        </details>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal: Edit Manual Nexus Metadata -->
+  <dialog id="editMetadataDialog" class="arch-dialog" aria-labelledby="editMetadataDialogTitle">
+    <form id="editMetadataForm" method="dialog" class="dialog-body">
+      <span class="eyebrow" data-i18n="metaModalEyebrow">MOD METADATA</span>
+      <h2 id="editMetadataDialogTitle" data-i18n="metaModalTitle">Link Nexus Mod &amp; Version</h2>
+      <p class="dialog-note" id="editMetadataModName"></p>
+
+      <label class="form-field">
+        <span class="field-label" data-i18n="metaFieldNexusId">Nexus Mod ID or URL</span>
+        <input type="text" id="inputMetaNexusId" class="arch-input mono-code" placeholder="e.g. 9336 or https://www.nexusmods.com/readyornot/mods/9336">
+      </label>
+
+      <label class="form-field">
+        <span class="field-label" data-i18n="metaFieldVersion">Version (Optional)</span>
+        <input type="text" id="inputMetaVersion" class="arch-input mono-code" placeholder="e.g. 1.2.0" maxlength="32">
+      </label>
+
+      <div class="dialog-actions">
+        <button type="button" id="btnCancelEditMeta" class="btn btn-ghost" data-i18n="btnCancel">Cancel</button>
+        <button type="submit" value="confirm" class="btn btn-solid" data-i18n="btnSaveMeta">Save Metadata</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="appUpdateDialog" class="arch-dialog">
+    <form method="dialog" class="dialog-box">
+      <div class="dialog-header">
+        <span class="eyebrow" data-i18n="appUpdateEyebrow">APPLICATION UPDATE</span>
+        <h2 id="appUpdateDialogTitle" data-i18n="appUpdateModalTitle">New Version Available</h2>
+      </div>
+      <div class="app-update-meta">
+        <span class="mono-code" id="appUpdateVersionRange">v2.0.0 → v2.1.0</span>
+        <span class="app-update-date" id="appUpdateReleaseDate"></span>
+      </div>
+      <p id="appUpdateChangelog" class="dialog-desc"></p>
+      <div class="dialog-actions">
+        <button type="button" id="btnDismissAppUpdate" class="btn btn-ghost" data-i18n="btnDismissAppUpdate">Dismiss This Version</button>
+        <button type="button" id="btnOpenAppUpdateDownload" class="btn btn-solid" data-i18n="btnOpenAppUpdateDownload">Open Download Page (Nexus Mods)</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="vosienTooltip" class="vosien-tooltip" role="tooltip" aria-hidden="true"></div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

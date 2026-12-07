@@ -57,6 +57,13 @@ public sealed record LegacyMigrationReport(bool Migrated, int MovedItems, IReadO
 
 public sealed class ModEngine
 {
+    private readonly ModMetadataService? _metadataService;
+
+    public ModEngine(ModMetadataService? metadataService = null)
+    {
+        _metadataService = metadataService;
+    }
+
     private static readonly HashSet<string> PrimaryModExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".pak", ".ucas", ".utoc"
@@ -399,6 +406,63 @@ public sealed class ModEngine
         }
     }
 
+    public enum ModArchiveType
+    {
+        Unknown,
+        Pak,
+        Ue4ssLua
+    }
+
+    public static ModArchiveType DetectArchiveType(string zipPath)
+    {
+        if (string.IsNullOrWhiteSpace(zipPath) || !File.Exists(zipPath))
+            return ModArchiveType.Unknown;
+
+        try
+        {
+            using var archive = ZipFile.OpenRead(zipPath);
+            bool hasPak = false;
+            bool hasUe4ss = false;
+
+            foreach (var entry in archive.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name))
+                    continue;
+
+                var normalized = entry.FullName.Replace('\\', '/').TrimStart('/');
+                if (normalized.Contains("..", StringComparison.Ordinal))
+                    continue;
+
+                var ext = Path.GetExtension(normalized);
+                if (ext.Equals(".pak", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".ucas", StringComparison.OrdinalIgnoreCase) ||
+                    ext.Equals(".utoc", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasPak = true;
+                    break;
+                }
+
+                if (normalized.EndsWith("Scripts/main.lua", StringComparison.OrdinalIgnoreCase) ||
+                    normalized.Equals("enabled.txt", StringComparison.OrdinalIgnoreCase) ||
+                    normalized.EndsWith("/enabled.txt", StringComparison.OrdinalIgnoreCase) ||
+                    normalized.Contains("ue4ss/Mods/", StringComparison.OrdinalIgnoreCase) ||
+                    normalized.StartsWith("Mods/", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasUe4ss = true;
+                }
+            }
+
+            if (hasPak) return ModArchiveType.Pak;
+            if (hasUe4ss) return ModArchiveType.Ue4ssLua;
+        }
+        catch
+        {
+            // Ignore malformed zip
+        }
+
+        return ModArchiveType.Unknown;
+    }
+
     public (OperationResult Result, IReadOnlyList<string> InstalledModIds) InstallModFiles(
         ModWorkspacePaths paths,
         IEnumerable<string> inputPaths,
@@ -415,6 +479,7 @@ public sealed class ModEngine
         int installedEntries = 0;
         var warnings = new List<string>();
         var beforeIds = new HashSet<string>(scanBefore.Mods.Select(m => m.Id), StringComparer.OrdinalIgnoreCase);
+        var installedMetaSources = new List<(string UnitId, string SourcePath, bool IsFile, string? PrecomputedMd5)>();
 
         try
         {
@@ -435,6 +500,7 @@ public sealed class ModEngine
                         var destSub = Path.Combine(targetDir, dirName);
                         CopyDirectoryRecursive(full, destSub);
                         installedEntries++;
+                        installedMetaSources.Add(($"dir:{dirName.ToLowerInvariant()}", full, false, null));
                     }
                 }
                 else if (File.Exists(full))
@@ -442,13 +508,26 @@ public sealed class ModEngine
                     var ext = Path.GetExtension(full);
                     if (ext.Equals(".zip", StringComparison.OrdinalIgnoreCase))
                     {
-                        installedEntries += ExtractZipSafely(full, targetDir);
+                        var precomputedArchiveMd5 = _metadataService is not null
+                            ? ModMetadataService.ComputeFileMd5Hex(full)
+                            : null;
+                        var (zipCount, zipUnitIds) = ExtractZipSafely(full, targetDir);
+                        installedEntries += zipCount;
+                        foreach (var uid in zipUnitIds)
+                        {
+                            installedMetaSources.Add((uid, full, true, precomputedArchiveMd5));
+                        }
                     }
                     else if (CompanionExtensions.Contains(ext))
                     {
                         var destFile = Path.Combine(targetDir, Path.GetFileName(full));
                         File.Copy(full, destFile, overwrite: true);
                         installedEntries++;
+                        if (PrimaryModExtensions.Contains(ext))
+                        {
+                            var stem = Path.GetFileNameWithoutExtension(full);
+                            installedMetaSources.Add(($"pak:{stem.ToLowerInvariant()}", full, true, null));
+                        }
                     }
                     else
                     {
@@ -467,6 +546,35 @@ public sealed class ModEngine
                 .Where(m => !beforeIds.Contains(m.Id))
                 .Select(m => m.Id)
                 .ToList();
+
+            if (_metadataService is not null)
+            {
+                var md5Cache = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (unitId, srcPath, isFile, precomputedMd5) in installedMetaSources)
+                {
+                    string? md5 = precomputedMd5;
+                    if (string.IsNullOrWhiteSpace(md5) && isFile && !md5Cache.TryGetValue(srcPath, out md5))
+                    {
+                        md5 = ModMetadataService.ComputeFileMd5Hex(srcPath);
+                        md5Cache[srcPath] = md5;
+                    }
+
+                    var existing = _metadataService.Get(unitId);
+                    _metadataService.Upsert(new ModMetadataEntry
+                    {
+                        ModId = unitId,
+                        Source = existing?.Source ?? ModSource.Local,
+                        NexusGameDomain = existing?.NexusGameDomain ?? "readyornot",
+                        NexusModId = existing?.NexusModId,
+                        NexusFileId = existing?.NexusFileId,
+                        Version = existing?.Version,
+                        ArchiveFileName = Path.GetFileName(srcPath),
+                        ArchiveMd5 = md5 ?? existing?.ArchiveMd5,
+                        InstalledAtUtc = DateTime.UtcNow,
+                        UploadedAtUtc = existing?.UploadedAtUtc
+                    });
+                }
+            }
 
             return (
                 OperationResult.Ok("MODS_INSTALLED", $"Installed {installedEntries} item(s).", warnings),
@@ -504,11 +612,86 @@ public sealed class ModEngine
                 }
             }
 
+            _metadataService?.Remove(mod.Id);
             return OperationResult.Ok("MOD_DELETED", $"Deleted '{mod.DisplayName}'.");
         }
         catch (Exception ex)
         {
             return OperationResult.Fail("MOD_DELETE_FAILED", ex.Message);
+        }
+    }
+
+    public (OperationResult Result, string? OldModId, string? NewModId, string? OriginalStem) RenameModUnit(
+        ModUnit mod,
+        string newStemOrDirName)
+    {
+        if (string.IsNullOrWhiteSpace(newStemOrDirName))
+        {
+            return (OperationResult.Fail("INVALID_NAME", "Target mod name cannot be empty."), null, null, null);
+        }
+
+        try
+        {
+            if (mod.IsDirectory)
+            {
+                if (string.IsNullOrWhiteSpace(mod.PrimaryPath) || !Directory.Exists(mod.PrimaryPath))
+                {
+                    return (OperationResult.Fail("MOD_NOT_FOUND", $"Directory for '{mod.DisplayName}' not found."), null, null, null);
+                }
+
+                var parentDir = Path.GetDirectoryName(mod.PrimaryPath)!;
+                var destDir = Path.Combine(parentDir, newStemOrDirName);
+                if (Directory.Exists(destDir) && !string.Equals(mod.PrimaryPath, destDir, StringComparison.OrdinalIgnoreCase))
+                {
+                    return (OperationResult.Fail("TARGET_EXISTS", $"Folder '{newStemOrDirName}' already exists."), null, null, null);
+                }
+
+                if (!string.Equals(mod.PrimaryPath, destDir, StringComparison.Ordinal))
+                {
+                    Directory.Move(mod.PrimaryPath, destDir);
+                }
+
+                var newId = $"dir:{newStemOrDirName.ToLowerInvariant()}";
+                return (OperationResult.Ok("MOD_RENAMED", $"Renamed '{mod.DisplayName}' to '{newStemOrDirName}'."), mod.Id, newId, mod.RawName);
+            }
+            else
+            {
+                if (mod.Files.Count == 0)
+                {
+                    return (OperationResult.Fail("MOD_NOT_FOUND", $"No files found for '{mod.DisplayName}'."), null, null, null);
+                }
+
+                var originalStem = Path.GetFileNameWithoutExtension(mod.RawName);
+                var moves = new List<(string Src, string Dst)>(mod.Files.Count);
+                foreach (var srcFile in mod.Files)
+                {
+                    if (!File.Exists(srcFile)) continue;
+                    var dir = Path.GetDirectoryName(srcFile)!;
+                    var ext = Path.GetExtension(srcFile);
+                    var dst = Path.Combine(dir, newStemOrDirName + ext);
+
+                    if (File.Exists(dst) && !string.Equals(srcFile, dst, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return (OperationResult.Fail("TARGET_EXISTS", $"File '{Path.GetFileName(dst)}' already exists."), null, null, null);
+                    }
+                    moves.Add((srcFile, dst));
+                }
+
+                foreach (var (src, dst) in moves)
+                {
+                    if (!string.Equals(src, dst, StringComparison.Ordinal))
+                    {
+                        File.Move(src, dst, overwrite: false);
+                    }
+                }
+
+                var newId = $"pak:{newStemOrDirName.ToLowerInvariant()}";
+                return (OperationResult.Ok("MOD_RENAMED", $"Renamed '{mod.DisplayName}' to '{newStemOrDirName}'."), mod.Id, newId, originalStem);
+            }
+        }
+        catch (Exception ex)
+        {
+            return (OperationResult.Fail("MOD_RENAME_FAILED", ex.Message), null, null, null);
         }
     }
 
@@ -591,12 +774,17 @@ public sealed class ModEngine
             long size = 0;
             bool hasIoStore = false;
             bool hasEmptyFile = false;
+            DateTime dirLastWriteUtc = info.LastWriteTimeUtc;
             foreach (var f in files)
             {
                 try
                 {
                     var fi = new FileInfo(f);
                     size += fi.Length;
+                    if (fi.LastWriteTimeUtc > dirLastWriteUtc)
+                    {
+                        dirLastWriteUtc = fi.LastWriteTimeUtc;
+                    }
                     if (fi.Length == 0 && PrimaryModExtensions.Contains(fi.Extension))
                     {
                         hasEmptyFile = true;
@@ -629,6 +817,7 @@ public sealed class ModEngine
                 HasIoStoreFiles = hasIoStore,
                 PakChunkOrder = ExtractPakChunkOrder(info.Name),
                 PrimaryPath = info.FullName,
+                LastModifiedUtc = dirLastWriteUtc,
                 HasHealthWarning = dirWarning is not null,
                 HealthWarningCode = dirWarning
             });
@@ -690,6 +879,7 @@ public sealed class ModEngine
                 HasIoStoreFiles = hasIoStore,
                 PakChunkOrder = ExtractPakChunkOrder(stem),
                 PrimaryPath = primary.FullName,
+                LastModifiedUtc = primary.LastWriteTimeUtc,
                 HasHealthWarning = healthCode is not null,
                 HealthWarningCode = healthCode
             });
@@ -1054,9 +1244,10 @@ public sealed class ModEngine
         }
     }
 
-    private static int ExtractZipSafely(string zipPath, string targetModsDir)
+    private static (int Count, HashSet<string> UnitIds) ExtractZipSafely(string zipPath, string targetModsDir)
     {
         int count = 0;
+        var unitIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var fullTargetRoot = Path.GetFullPath(targetModsDir);
         if (!fullTargetRoot.EndsWith(Path.DirectorySeparatorChar))
         {
@@ -1091,10 +1282,25 @@ public sealed class ModEngine
             if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
 
             entry.ExtractToFile(destinationPath, overwrite: true);
-            if (PrimaryModExtensions.Contains(ext)) count++;
+            if (PrimaryModExtensions.Contains(ext))
+            {
+                count++;
+                if (isTopLevel)
+                {
+                    unitIds.Add($"pak:{Path.GetFileNameWithoutExtension(entry.Name).ToLowerInvariant()}");
+                }
+                else
+                {
+                    var topFolder = normalizedRel.Split(Path.DirectorySeparatorChar, 2)[0];
+                    if (!string.IsNullOrWhiteSpace(topFolder))
+                    {
+                        unitIds.Add($"dir:{topFolder.ToLowerInvariant()}");
+                    }
+                }
+            }
         }
 
-        return count;
+        return (count, unitIds);
     }
 
     private static string StripArchiveModPrefix(string relativePath)
