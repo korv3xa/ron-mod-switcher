@@ -83,9 +83,9 @@ public sealed class ModUpdateService
     public async Task<OperationResult> MatchModsByMd5Async(IReadOnlyList<ModUnit> mods, CancellationToken ct = default)
     {
         var acc = _api.GetAccountStatus();
-        if (!acc.HasApiKey)
+        if (!acc.IsAuthenticated)
         {
-            return OperationResult.Fail("NO_API_KEY", "Save a Nexus Mods API key first.");
+            return OperationResult.Fail("NEXUS_NOT_SIGNED_IN", "Sign in with Nexus Mods (OAuth 2.0) first.");
         }
 
         var metaMap = _metadataService.LoadAll();
@@ -189,9 +189,9 @@ public sealed class ModUpdateService
     public async Task<OperationResult> CheckUpdatesAsync(IReadOnlyList<ModUnit> mods, CancellationToken ct = default)
     {
         var acc = _api.GetAccountStatus();
-        if (!acc.HasApiKey)
+        if (!acc.IsAuthenticated)
         {
-            return OperationResult.Fail("NO_API_KEY", "Save a Nexus Mods API key first.");
+            return OperationResult.Fail("NEXUS_NOT_SIGNED_IN", "Sign in with Nexus Mods (OAuth 2.0) first.");
         }
 
         var metaMap = _metadataService.LoadAll();

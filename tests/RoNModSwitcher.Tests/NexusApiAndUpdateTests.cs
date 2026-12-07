@@ -45,7 +45,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
             => Task.FromResult(_handler(request));
     }
 
-    private (AppController Controller, AppBridge Bridge, string StorageDir, string ModsDir, Action<bool> SetGameRunning) CreateHarness(
+    private (AppController Controller, AppBridge Bridge, NexusApiService NexusApi, string StorageDir, string ModsDir, Action<bool> SetGameRunning) CreateHarness(
         Func<HttpRequestMessage, HttpResponseMessage> apiResponder,
         Func<HttpRequestMessage, HttpResponseMessage>? cdnResponder = null)
     {
@@ -103,15 +103,19 @@ public sealed class NexusApiAndUpdateTests : IDisposable
             minimizeWindow: () => { },
             copyToClipboard: _ => { });
 
-        return (controller, bridge, storageDir, modsDir, val => gameRunning = val);
+        return (controller, bridge, nexusApi, storageDir, modsDir, val => gameRunning = val);
     }
 
     [Fact]
-    public void ApiKey_IsEncryptedAtRest_AndNeverLeakedInWorkspaceSnapshotJson()
+    public void OAuthToken_IsEncryptedAtRest_AndNeverLeakedInWorkspaceSnapshotJson()
     {
-        const string rawSecret = "super_secret_nexus_api_key_xyz_999";
-        var (controller, bridge, storageDir, _, _) = CreateHarness(req =>
+        const string rawSecret = "super_secret_nexus_oauth_token_xyz_999";
+        var (controller, bridge, nexusApi, storageDir, _, _) = CreateHarness(req =>
         {
+            Assert.Equal("Bearer", req.Headers.Authorization?.Scheme);
+            Assert.Equal(rawSecret, req.Headers.Authorization?.Parameter);
+            Assert.False(req.Headers.Contains("apikey"));
+
             var resp = new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""{"name":"VosienTester","is_premium":true}""", Encoding.UTF8, "application/json")
@@ -123,20 +127,20 @@ public sealed class NexusApiAndUpdateTests : IDisposable
 
         using (controller)
         {
-            var saveWire = JsonSerializer.Serialize(JsonSerializer.Serialize(new
+            Assert.True(nexusApi.SaveOAuthTokens(rawSecret, "refresh_secret_123", DateTime.UtcNow.AddHours(1)).Success);
+            var validateWire = JsonSerializer.Serialize(JsonSerializer.Serialize(new
             {
                 id = "s1",
-                action = "saveNexusApiKey",
-                payload = new { apiKey = rawSecret }
+                action = "validateNexusAccount"
             }));
 
-            var respJson = bridge.HandleMessage(saveWire);
+            var respJson = bridge.HandleMessage(validateWire);
             Assert.DoesNotContain(rawSecret, respJson, StringComparison.Ordinal);
 
             using var doc = JsonDocument.Parse(respJson);
             Assert.True(doc.RootElement.GetProperty("result").GetProperty("success").GetBoolean());
             var acc = doc.RootElement.GetProperty("snapshot").GetProperty("nexusAccount");
-            Assert.True(acc.GetProperty("hasApiKey").GetBoolean());
+            Assert.True(acc.GetProperty("isAuthenticated").GetBoolean());
             Assert.True(acc.GetProperty("isValidated").GetBoolean());
             Assert.Equal("VosienTester", acc.GetProperty("userName").GetString());
             Assert.True(acc.GetProperty("isPremium").GetBoolean());
@@ -153,7 +157,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
     [Fact]
     public async Task Md5Search_LinksLocalModToNexusId_AndPersistsToModsMetaJson()
     {
-        var (controller, _, storageDir, modsDir, _) = CreateHarness(req =>
+        var (controller, _, nexusApi, storageDir, modsDir, _) = CreateHarness(req =>
         {
             if (req.RequestUri!.AbsolutePath.Contains("md5_search", StringComparison.OrdinalIgnoreCase))
             {
@@ -177,7 +181,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
             var pakPath = Path.Combine(modsDir, "pakchunk99-LocalHashMod_P.pak");
             File.WriteAllText(pakPath, "deterministic_pak_bytes_for_md5");
 
-            controller.SaveNexusApiKey("test_key");
+            nexusApi.SaveOAuthTokens("test_oauth_token");
             var res = await controller.MatchModsByMd5Async();
             Assert.True(res.Success);
 
@@ -193,7 +197,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
     [Fact]
     public async Task CheckUpdates_DetectsUpdateAvailable_AndFlagsPotentiallyOutdatedMod()
     {
-        var (controller, _, _, modsDir, _) = CreateHarness(req =>
+        var (controller, _, nexusApi, _, modsDir, _) = CreateHarness(req =>
         {
             if (req.RequestUri!.AbsolutePath.Contains("/mods/5050/files.json", StringComparison.OrdinalIgnoreCase))
             {
@@ -219,7 +223,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
             // Set file timestamp before Home Invasion / Dark Waters breaking patches
             File.SetLastWriteTimeUtc(pakPath, new DateTime(2024, 1, 15, 0, 0, 0, DateTimeKind.Utc));
 
-            controller.SaveNexusApiKey("test_key");
+            nexusApi.SaveOAuthTokens("test_oauth_token");
             controller.UpdateModMetadata("pak:pakchunk99-oldswat_p", 5050, "1.0");
 
             var updRes = await controller.CheckModUpdatesAsync();
@@ -254,7 +258,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
         }
         var expectedMd5 = Convert.ToHexString(MD5.HashData(zipBytes)).ToLowerInvariant();
 
-        var (controller, _, storageDir, _, setGameRunning) = CreateHarness(
+        var (controller, _, nexusApi, storageDir, _, setGameRunning) = CreateHarness(
             apiResponder: req =>
             {
                 if (req.RequestUri!.AbsolutePath.Contains("download_link.json", StringComparison.OrdinalIgnoreCase))
@@ -280,7 +284,7 @@ public sealed class NexusApiAndUpdateTests : IDisposable
 
         using (controller)
         {
-            controller.SaveNexusApiKey("test_key");
+            nexusApi.SaveOAuthTokens("test_oauth_token");
             var nxmRes = controller.HandleNxmUri("nxm://readyornot/mods/7777/files/8888?key=secretKey&expires=1893456000&user_id=1");
             Assert.True(nxmRes.Success);
 

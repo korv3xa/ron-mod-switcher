@@ -500,7 +500,7 @@ public sealed class AppController : IDisposable
 
         var settings = _profileService.LoadSettings();
         var install = ResolveActiveInstallation();
-        bool hasNxmAuth = (!string.IsNullOrWhiteSpace(link.Key) && link.Expires.HasValue) || _nexusApi.GetAccountStatus().HasApiKey;
+        bool hasNxmAuth = (!string.IsNullOrWhiteSpace(link.Key) && link.Expires.HasValue) || _nexusApi.GetAccountStatus().IsAuthenticated;
         var dlState = _nexusDownloadService.GetProgress().State;
         bool isDownloading = dlState is DownloadState.Downloading or DownloadState.Installing;
 
@@ -548,9 +548,9 @@ public sealed class AppController : IDisposable
         if (_processService.IsGameRunning(install.InstallPath))
             return OperationResult.Fail("GAME_RUNNING", "Ready or Not is currently running. Close the game first.");
 
-        if (_nexusApi.GetAccountStatus().HasApiKey)
+        if (_nexusApi.GetAccountStatus().IsAuthenticated)
         {
-            await _nexusApi.ValidateKeyAsync(cancellationToken).ConfigureAwait(false);
+            await _nexusApi.ValidateAccountAsync(cancellationToken).ConfigureAwait(false);
             if (_nexusApi.GetAccountStatus().IsPremium)
             {
                 var filesResp = await _nexusApi.GetModFilesAsync(nexusModId.Value, cancellationToken).ConfigureAwait(false);
@@ -631,12 +631,13 @@ public sealed class AppController : IDisposable
         }
     }
 
-    public OperationResult SaveNexusApiKey(string rawKey) => _nexusApi.SaveApiKey(rawKey);
+    public Task<OperationResult> StartNexusOAuthLoginAsync(Action<string>? openBrowserAction = null, CancellationToken ct = default)
+        => _nexusApi.StartOAuthLoginAsync(openBrowserAction, ct: ct);
 
-    public OperationResult ClearNexusApiKey() => _nexusApi.ClearApiKey();
+    public OperationResult DisconnectNexusAccount() => _nexusApi.DisconnectAccount();
 
-    public Task<OperationResult> ValidateNexusKeyAsync(CancellationToken ct = default)
-        => _nexusApi.ValidateKeyAsync(ct);
+    public Task<OperationResult> ValidateNexusAccountAsync(CancellationToken ct = default)
+        => _nexusApi.ValidateAccountAsync(ct);
 
     public async Task<OperationResult> MatchModsByMd5Async(CancellationToken ct = default)
     {
@@ -664,9 +665,9 @@ public sealed class AppController : IDisposable
 
     public async Task<OperationResult> SmartCheckAndMatchUpdatesAsync(CancellationToken ct = default)
     {
-        if (!_nexusApi.GetAccountStatus().HasApiKey)
+        if (!_nexusApi.GetAccountStatus().IsAuthenticated)
         {
-            return OperationResult.Fail("NEXUS_API_KEY_MISSING", "Save your Nexus API key in Settings to check for mod updates.");
+            return OperationResult.Fail("NEXUS_NOT_SIGNED_IN", "Sign in with Nexus Mods (OAuth 2.0) in Settings to check for mod updates.");
         }
 
         var active = ResolveActiveInstallation();
@@ -729,7 +730,7 @@ public sealed class AppController : IDisposable
         if (_processService.IsGameRunning(active.InstallPath))
             return OperationResult.Fail("GAME_RUNNING", "Ready or Not is currently running. Close the game first.");
 
-        if (!_nexusApi.GetAccountStatus().HasApiKey || !_nexusApi.GetAccountStatus().IsPremium)
+        if (!_nexusApi.GetAccountStatus().IsAuthenticated || !_nexusApi.GetAccountStatus().IsPremium)
         {
             return OperationResult.Ok(
                 "OPEN_NEXUS_FILES_PAGE",

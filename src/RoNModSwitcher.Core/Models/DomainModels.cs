@@ -114,12 +114,13 @@ public sealed record ModUpdateInfo
 
 public sealed record NexusAccountStatus
 {
-    public bool HasApiKey { get; init; }
+    public bool IsAuthenticated { get; init; }
     public bool IsValidated { get; init; }
     public string? UserName { get; init; }
     public bool IsPremium { get; init; }
     public int? DailyRemaining { get; init; }
     public int? HourlyRemaining { get; init; }
+    public DateTime? TokenExpiresAtUtc { get; init; }
     public string? LastError { get; init; }
 }
 

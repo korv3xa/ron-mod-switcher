@@ -34,18 +34,19 @@ public class DeepIntegrationTests : IDisposable
     }
 
     [Fact]
-    public void Area1_SettingsAndApiKey_PersistAcrossRestartSimulation()
+    public void Area1_SettingsAndOAuthSession_PersistAcrossRestartSimulation()
     {
         var storageDir = Path.Combine(_tempRoot, "AppData");
         Directory.CreateDirectory(storageDir);
         var protector = new TestProtector();
+        var firstNexus = new NexusApiService(storageDirOverride: storageDir, secretProtector: protector);
 
         using (var first = new AppController(
             profileService: new ProfileService(storageDir),
-            nexusApiService: new NexusApiService(storageDirOverride: storageDir, secretProtector: protector),
+            nexusApiService: firstNexus,
             processService: new GameProcessService(_ => false)))
         {
-            Assert.True(first.SaveNexusApiKey("secret-nexus-key-123").Success);
+            Assert.True(firstNexus.SaveOAuthTokens("secret-oauth-token-123", "secret-refresh-456").Success);
             Assert.True(first.SetLanguage("tr").Success);
             Assert.True(first.SetDiscordRpc(false).Success);
             Assert.True(first.SetAutoInstallNxm(false).Success);
@@ -58,7 +59,7 @@ public class DeepIntegrationTests : IDisposable
             processService: new GameProcessService(_ => false));
 
         var snap = restarted.GetSnapshot();
-        Assert.True(snap.NexusAccount.HasApiKey);
+        Assert.True(snap.NexusAccount.IsAuthenticated);
         Assert.Equal("tr", snap.Settings.Language);
         Assert.False(snap.Settings.EnableDiscordRpc);
         Assert.False(snap.Settings.AutoInstallNxm);

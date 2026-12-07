@@ -426,7 +426,7 @@
               </div>
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-canvas);font-size:11.5px;">
                 <span id="nxmStep2Check" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--autumn-tint);color:var(--autumn-soft);font-weight:700;flex-shrink:0;">2</span>
-                <span data-i18n="nxmGuideStep2">Save Nexus API Key</span>
+                <span data-i18n="nxmGuideStep2">Sign in with Nexus Mods</span>
               </div>
               <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg-canvas);font-size:11.5px;">
                 <span id="nxmStep3Check" style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:999px;background:var(--autumn-tint);color:var(--autumn-soft);font-weight:700;flex-shrink:0;">3</span>
@@ -446,15 +446,13 @@
 
             <div class="nexus-api-block">
               <div class="dialog-head-row">
-                <span class="field-label" data-i18n="nexusApiKeyLabel">Personal Nexus Mods API Key</span>
-                <button type="button" class="btn btn-ghost btn-sm" id="btnOpenNexusApiPage" data-i18n="btnGetApiKey">Get API Key →</button>
+                <span class="field-label" data-i18n="nexusOAuthLabel">Nexus Mods Account (OAuth 2.0 PKCE)</span>
               </div>
-              <div class="nxm-test-row">
-                <input type="password" id="inputNexusApiKey" class="arch-input nxm-test-input mono-code" placeholder="••••••••••••••••••••••••">
-                <button type="button" class="btn btn-autumn btn-sm" id="btnSaveNexusKey" data-i18n="btnSaveNexusKey">Save &amp; Validate</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="btnClearNexusKey" data-i18n="btnClearNexusKey">Clear Key</button>
+              <div class="nxm-test-row" style="gap: 8px;">
+                <button type="button" class="btn btn-autumn btn-sm" id="btnNexusOAuthLogin" data-i18n="btnNexusOAuthLogin">Sign in with Nexus Mods</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="btnNexusDisconnect" data-i18n="btnNexusDisconnect">Sign Out</button>
               </div>
-              <div class="nexus-api-hint" data-i18n="nexusApiPersonalHint">Scroll to the bottom of the page and copy your "Personal API Key" (do not use other app keys).</div>
+              <div class="nexus-api-hint" data-i18n="nexusOAuthHint">Signs in securely via your browser using OAuth 2.0 with PKCE — no personal API keys required.</div>
               <div id="nexusAccountStatusLine" class="command-sub" style="margin-top: 8px;">—</div>
             </div>
 

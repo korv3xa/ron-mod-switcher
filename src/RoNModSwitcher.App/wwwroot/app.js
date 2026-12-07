@@ -539,6 +539,7 @@ function renderModsTab() {
 
   const hasInstall = Boolean(snapshot?.activeInstallation);
   const locked = Boolean(snapshot?.gameRunning) || !hasInstall;
+  const isNexusAuthed = Boolean(snapshot?.nexusAccount?.isAuthenticated);
 
   renderDownloadProgress(snapshot?.downloadProgress);
 
@@ -578,7 +579,7 @@ function renderModsTab() {
         dlBtn.type = "button";
         dlBtn.className = "btn btn-autumn btn-sm";
         dlBtn.textContent = t("btnDownloadInstallNxm");
-        dlBtn.disabled = locked || !hasApiKey;
+        dlBtn.disabled = locked || !isNexusAuthed;
         dlBtn.addEventListener("click", async () => {
           const res = await sendBridge("installNxmLink", { modId: link.modId, fileId: link.fileId });
           handleActionResponse(res);
@@ -1070,7 +1071,7 @@ function renderSettingsTab() {
 
   const nxmGuideStrip = document.getElementById("nxmGuideStrip");
   if (nxmGuideStrip) {
-    const setupDone = Boolean(snapshot?.nxmStatus?.isRegisteredToCurrentApp) && Boolean(snapshot?.nexusAccount?.hasApiKey);
+    const setupDone = Boolean(snapshot?.nxmStatus?.isRegisteredToCurrentApp) && Boolean(snapshot?.nexusAccount?.isAuthenticated);
     nxmGuideStrip.hidden = setupDone;
     nxmGuideStrip.style.display = setupDone ? "none" : "grid";
   }
@@ -1079,7 +1080,7 @@ function renderSettingsTab() {
   const s2 = document.getElementById("nxmStep2Check");
   const s3 = document.getElementById("nxmStep3Check");
   if (s1) s1.textContent = snapshot?.nxmStatus?.isRegisteredToCurrentApp ? "✓" : "1";
-  if (s2) s2.textContent = snapshot?.nexusAccount?.hasApiKey ? "✓" : "2";
+  if (s2) s2.textContent = snapshot?.nexusAccount?.isAuthenticated ? "✓" : "2";
   if (s3) s3.textContent = settings?.autoInstallNxm !== false ? "✓" : "3";
 
   const nxmStatus = snapshot?.nxmStatus;
@@ -1112,14 +1113,17 @@ function renderSettingsTab() {
 
   const acc = snapshot?.nexusAccount;
   const accLine = document.getElementById("nexusAccountStatusLine");
-  const btnClearKey = document.getElementById("btnClearNexusKey");
+  const btnOAuthLogin = document.getElementById("btnNexusOAuthLogin");
+  const btnDisconnect = document.getElementById("btnNexusDisconnect");
   if (accLine) {
-    if (!acc || !acc.hasApiKey) {
+    if (!acc || !acc.isAuthenticated) {
       accLine.textContent = t("nexusAccountNotConnected");
-      if (btnClearKey) btnClearKey.disabled = true;
+      if (btnDisconnect) btnDisconnect.disabled = true;
+      if (btnOAuthLogin && !btnOAuthLogin.dataset.signingIn) btnOAuthLogin.disabled = false;
     } else if (!acc.isValidated) {
       accLine.textContent = t("nexusAccountSavedUnverified");
-      if (btnClearKey) btnClearKey.disabled = false;
+      if (btnDisconnect) btnDisconnect.disabled = false;
+      if (btnOAuthLogin && !btnOAuthLogin.dataset.signingIn) btnOAuthLogin.disabled = false;
     } else {
       accLine.textContent = t("nexusAccountConnected", {
         user: acc.userName || "Nexus User",
@@ -1127,7 +1131,8 @@ function renderSettingsTab() {
         daily: acc.dailyRemaining ?? "—",
         hourly: acc.hourlyRemaining ?? "—"
       });
-      if (btnClearKey) btnClearKey.disabled = false;
+      if (btnDisconnect) btnDisconnect.disabled = false;
+      if (btnOAuthLogin && !btnOAuthLogin.dataset.signingIn) btnOAuthLogin.disabled = false;
     }
   }
 }
@@ -1776,30 +1781,34 @@ function wireEvents() {
     }
   });
 
-  document.getElementById("btnOpenNexusApiPage")?.addEventListener("click", () => {
-    sendBridge("openExternalUrl", { url: "https://www.nexusmods.com/users/myaccount?tab=api" });
-  });
-
-  document.getElementById("btnSaveNexusKey")?.addEventListener("click", async () => {
-    const inp = document.getElementById("inputNexusApiKey");
-    const apiKey = (inp?.value || "").trim();
-    if (!apiKey) return;
-    const res = await sendBridge("saveNexusApiKey", { apiKey });
-    handleActionResponse(res);
-    if (res?.result?.success && inp) {
-      inp.value = "";
+  document.getElementById("btnNexusOAuthLogin")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btnNexusOAuthLogin");
+    if (btn) {
+      btn.dataset.signingIn = "1";
+      btn.disabled = true;
+      btn.textContent = t("btnNexusOAuthSigningIn");
+    }
+    try {
+      const res = await sendBridge("startNexusOAuthLogin");
+      handleActionResponse(res);
+    } finally {
+      if (btn) {
+        delete btn.dataset.signingIn;
+        btn.disabled = false;
+        btn.textContent = t("btnNexusOAuthLogin");
+      }
     }
   });
 
-  document.getElementById("btnClearNexusKey")?.addEventListener("click", async () => {
-    const res = await sendBridge("clearNexusApiKey");
+  document.getElementById("btnNexusDisconnect")?.addEventListener("click", async () => {
+    const res = await sendBridge("disconnectNexusAccount");
     handleActionResponse(res);
   });
 
   document.getElementById("btnCheckUpdatesMods")?.addEventListener("click", async () => {
     const btn = document.getElementById("btnCheckUpdatesMods");
-    if (!snapshot?.nexusAccount?.hasApiKey) {
-      showToast(t("toastApiKeyRequiredForUpdate"), "warn");
+    if (!snapshot?.nexusAccount?.isAuthenticated) {
+      showToast(t("toastOAuthRequiredForUpdate"), "warn");
       selectTab("settings");
       return;
     }

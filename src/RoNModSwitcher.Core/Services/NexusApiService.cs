@@ -1,9 +1,9 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using RoNModSwitcher.Core.Models;
 
 namespace RoNModSwitcher.Core.Services;
@@ -51,7 +51,9 @@ public sealed class NexusApiService
 
     private sealed class NexusAuthStoreModel
     {
-        public string? EncryptedApiKey { get; set; }
+        public string? EncryptedAccessToken { get; set; }
+        public string? EncryptedRefreshToken { get; set; }
+        public DateTime? AccessTokenExpiresAtUtc { get; set; }
         public string? UserName { get; set; }
         public bool IsValidated { get; set; }
         public bool IsPremium { get; set; }
@@ -70,12 +72,16 @@ public sealed class NexusApiService
     private readonly ISecretProtector _protector;
     private readonly string _storageDir;
     private readonly string _authPath;
+    private readonly string _clientId;
+    private readonly string _redirectUri;
     private NexusAuthStoreModel _store;
 
     public NexusApiService(
         HttpClient? httpClient = null,
         ISecretProtector? secretProtector = null,
-        string? storageDirOverride = null)
+        string? storageDirOverride = null,
+        string? oauthClientIdOverride = null,
+        string? oauthRedirectUriOverride = null)
     {
         _http = httpClient ?? new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
         if (_http.BaseAddress is null)
@@ -88,8 +94,15 @@ public sealed class NexusApiService
             ? ProfileService.ResolveDefaultStorageDir()
             : storageDirOverride;
         _authPath = Path.Combine(_storageDir, "nexus-auth.json");
+        _clientId = NexusOAuthPkceHelper.ResolveClientId(oauthClientIdOverride);
+        _redirectUri = string.IsNullOrWhiteSpace(oauthRedirectUriOverride)
+            ? NexusOAuthPkceHelper.DefaultRedirectUri
+            : oauthRedirectUriOverride.Trim();
         _store = LoadStore();
     }
+
+    public string ClientId => _clientId;
+    public string RedirectUri => _redirectUri;
 
     public NexusAccountStatus GetAccountStatus()
     {
@@ -97,44 +110,53 @@ public sealed class NexusApiService
         {
             return new NexusAccountStatus
             {
-                HasApiKey = !string.IsNullOrWhiteSpace(_store.EncryptedApiKey),
+                IsAuthenticated = !string.IsNullOrWhiteSpace(_store.EncryptedAccessToken),
                 IsValidated = _store.IsValidated,
                 UserName = _store.UserName,
                 IsPremium = _store.IsPremium,
                 DailyRemaining = _store.DailyRemaining,
-                HourlyRemaining = _store.HourlyRemaining
+                HourlyRemaining = _store.HourlyRemaining,
+                TokenExpiresAtUtc = _store.AccessTokenExpiresAtUtc
             };
         }
     }
 
-    public OperationResult SaveApiKey(string rawApiKey)
+    public OperationResult SaveOAuthTokens(string accessToken, string? refreshToken = null, DateTime? expiresAtUtc = null)
     {
-        var trimmed = (rawApiKey ?? string.Empty).Trim();
+        var trimmed = (accessToken ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(trimmed))
         {
-            return OperationResult.Fail("API_KEY_EMPTY", "Nexus API key cannot be empty.");
+            return OperationResult.Fail("OAUTH_TOKEN_EMPTY", "OAuth access token cannot be empty.");
         }
 
         try
         {
-            var encrypted = _protector.Protect(trimmed);
+            var encAccess = _protector.Protect(trimmed);
+            var encRefresh = !string.IsNullOrWhiteSpace(refreshToken)
+                ? _protector.Protect(refreshToken.Trim())
+                : null;
+
             lock (_lock)
             {
-                _store.EncryptedApiKey = encrypted;
+                _store.EncryptedAccessToken = encAccess;
+                if (encRefresh is not null)
+                {
+                    _store.EncryptedRefreshToken = encRefresh;
+                }
+                _store.AccessTokenExpiresAtUtc = expiresAtUtc;
                 _store.IsValidated = false;
-                _store.UserName = null;
-                _store.IsPremium = false;
                 SaveStoreLocked();
             }
-            return OperationResult.Ok("API_KEY_SAVED", "Nexus API key saved securely.");
+
+            return OperationResult.Ok("OAUTH_TOKENS_SAVED", "Nexus Mods OAuth session saved securely.");
         }
         catch (Exception ex)
         {
-            return OperationResult.Fail("API_KEY_SAVE_FAILED", ex.Message);
+            return OperationResult.Fail("OAUTH_TOKEN_SAVE_FAILED", ex.Message);
         }
     }
 
-    public OperationResult ClearApiKey()
+    public OperationResult DisconnectAccount()
     {
         lock (_lock)
         {
@@ -145,18 +167,191 @@ public sealed class NexusApiService
             }
             catch { }
         }
-        return OperationResult.Ok("API_KEY_CLEARED", "Nexus API key removed.");
+        return OperationResult.Ok("NEXUS_DISCONNECTED", "Signed out of Nexus Mods.");
     }
 
-    public async Task<OperationResult> ValidateKeyAsync(CancellationToken ct = default)
+    /// <summary>
+    /// Runs the full OAuth 2.0 + PKCE browser sign-in flow using a temporary local loopback listener.
+    /// </summary>
+    public async Task<OperationResult> StartOAuthLoginAsync(
+        Action<string>? openBrowserAction = null,
+        TimeSpan? timeout = null,
+        CancellationToken ct = default)
     {
-        var apiKey = GetPlainApiKey();
-        if (string.IsNullOrWhiteSpace(apiKey))
+        var pkce = NexusOAuthPkceHelper.CreatePkcePair();
+        var authUrl = NexusOAuthPkceHelper.BuildAuthorizeUrl(
+            _clientId,
+            _redirectUri,
+            pkce.CodeChallenge,
+            pkce.State);
+
+        var listenerPrefix = _redirectUri.EndsWith('/') ? _redirectUri : _redirectUri + "/";
+        using var listener = new HttpListener();
+        try
         {
-            return OperationResult.Fail("NO_API_KEY", "Save a Nexus Mods API key first.");
+            listener.Prefixes.Add(listenerPrefix);
+            listener.Start();
+        }
+        catch (Exception ex)
+        {
+            return OperationResult.Fail(
+                "OAUTH_LISTENER_FAILED",
+                $"Could not start local OAuth callback listener on {listenerPrefix}: {ex.Message}");
         }
 
-        var resp = await SendJsonAsync("users/validate.json", apiKey, ct).ConfigureAwait(false);
+        try
+        {
+            if (openBrowserAction is not null)
+            {
+                openBrowserAction(authUrl);
+            }
+            else
+            {
+                Process.Start(new ProcessStartInfo(authUrl) { UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            return OperationResult.Fail("OAUTH_BROWSER_FAILED", $"Could not open browser for Nexus Mods sign-in: {ex.Message}");
+        }
+
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        linkedCts.CancelAfter(timeout ?? TimeSpan.FromMinutes(3));
+
+        HttpListenerContext context;
+        try
+        {
+            context = await listener.GetContextAsync().WaitAsync(linkedCts.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return OperationResult.Fail("OAUTH_TIMEOUT", "Nexus Mods sign-in timed out or was cancelled.");
+        }
+        catch (Exception ex)
+        {
+            return OperationResult.Fail("OAUTH_CALLBACK_FAILED", ex.Message);
+        }
+
+        var callbackUri = context.Request.Url ?? new Uri(_redirectUri);
+        var parsed = NexusOAuthPkceHelper.ParseCallbackQuery(callbackUri, pkce.State);
+
+        await WriteCallbackHtmlAsync(context.Response, parsed.Success, parsed.ErrorDescription ?? parsed.Error).ConfigureAwait(false);
+
+        if (!parsed.Success || string.IsNullOrWhiteSpace(parsed.Code))
+        {
+            return OperationResult.Fail(
+                "OAUTH_AUTHORIZATION_FAILED",
+                parsed.ErrorDescription ?? parsed.Error ?? "Nexus Mods authorization was declined or failed.");
+        }
+
+        var exchange = await ExchangeAuthorizationCodeAsync(parsed.Code, pkce.CodeVerifier, _redirectUri, _clientId, ct).ConfigureAwait(false);
+        if (!exchange.Success)
+        {
+            return exchange;
+        }
+
+        return await ValidateAccountAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task<OperationResult> ExchangeAuthorizationCodeAsync(
+        string authorizationCode,
+        string codeVerifier,
+        string? redirectUri = null,
+        string? clientId = null,
+        CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(authorizationCode) || string.IsNullOrWhiteSpace(codeVerifier))
+        {
+            return OperationResult.Fail("OAUTH_EXCHANGE_INVALID", "Authorization code and PKCE code_verifier are required.");
+        }
+
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["client_id"] = string.IsNullOrWhiteSpace(clientId) ? _clientId : clientId,
+            ["code"] = authorizationCode.Trim(),
+            ["redirect_uri"] = string.IsNullOrWhiteSpace(redirectUri) ? _redirectUri : redirectUri,
+            ["code_verifier"] = codeVerifier.Trim()
+        };
+
+        return await RequestOAuthTokenAsync(form, ct).ConfigureAwait(false);
+    }
+
+    public async Task<OperationResult> RefreshAccessTokenAsync(string? clientId = null, CancellationToken ct = default)
+    {
+        var refreshToken = GetPlainRefreshToken();
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return OperationResult.Fail("OAUTH_NO_REFRESH_TOKEN", "No Nexus Mods refresh token available. Please sign in again.");
+        }
+
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "refresh_token",
+            ["client_id"] = string.IsNullOrWhiteSpace(clientId) ? _clientId : clientId,
+            ["refresh_token"] = refreshToken
+        };
+
+        return await RequestOAuthTokenAsync(form, ct).ConfigureAwait(false);
+    }
+
+    private async Task<OperationResult> RequestOAuthTokenAsync(Dictionary<string, string> formFields, CancellationToken ct)
+    {
+        try
+        {
+            using var req = new HttpRequestMessage(HttpMethod.Post, NexusOAuthPkceHelper.TokenEndpoint)
+            {
+                Content = new FormUrlEncodedContent(formFields)
+            };
+            req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            req.Headers.Add("Application-Name", "VosienModManager");
+            req.Headers.Add("Application-Version", "2.0.0");
+
+            using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
+            var body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                var detail = ExtractOAuthError(body) ?? $"Token endpoint returned HTTP {(int)resp.StatusCode}.";
+                return OperationResult.Fail("OAUTH_TOKEN_EXCHANGE_FAILED", detail);
+            }
+
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            var accessToken = root.TryGetProperty("access_token", out var atEl) ? atEl.GetString() : null;
+            if (string.IsNullOrWhiteSpace(accessToken))
+            {
+                return OperationResult.Fail("OAUTH_TOKEN_MISSING", "OAuth token response did not contain an access_token.");
+            }
+
+            var refreshToken = root.TryGetProperty("refresh_token", out var rtEl) ? rtEl.GetString() : null;
+            DateTime? expiresAtUtc = null;
+            if (root.TryGetProperty("expires_in", out var expEl) && expEl.TryGetInt64(out var expSec) && expSec > 0)
+            {
+                expiresAtUtc = DateTime.UtcNow.AddSeconds(expSec);
+            }
+
+            return SaveOAuthTokens(accessToken, refreshToken, expiresAtUtc);
+        }
+        catch (OperationCanceledException)
+        {
+            return OperationResult.Fail("CANCELLED", "OAuth token request cancelled.");
+        }
+        catch (Exception ex)
+        {
+            return OperationResult.Fail("OAUTH_NETWORK_ERROR", ex.Message);
+        }
+    }
+
+    public async Task<OperationResult> ValidateAccountAsync(CancellationToken ct = default)
+    {
+        var token = await GetValidAccessTokenAsync(ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return OperationResult.Fail("NEXUS_NOT_SIGNED_IN", "Sign in with Nexus Mods (OAuth 2.0) first.");
+        }
+
+        var resp = await SendJsonAsync("users/validate.json", ct).ConfigureAwait(false);
         if (!resp.Success || resp.Data is null)
         {
             lock (_lock)
@@ -182,7 +377,7 @@ public sealed class NexusApiService
             }
 
             return OperationResult.Ok(
-                "NEXUS_KEY_VALIDATED",
+                "NEXUS_ACCOUNT_VALIDATED",
                 $"Connected as {name ?? "Nexus User"} ({(isPremium ? "Premium" : "Free")}).",
                 data: GetAccountStatus());
         }
@@ -190,13 +385,7 @@ public sealed class NexusApiService
 
     public async Task<NexusApiResponse<IReadOnlyList<NexusMd5Match>>> SearchByMd5Async(string md5Hex, CancellationToken ct = default)
     {
-        var apiKey = GetPlainApiKey();
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            return new NexusApiResponse<IReadOnlyList<NexusMd5Match>>(false, "NO_API_KEY", "Nexus API key is required.", null);
-        }
-
-        var resp = await SendJsonAsync($"games/{NxmProtocolService.TargetGameDomain}/mods/md5_search/{md5Hex.Trim().ToLowerInvariant()}.json", apiKey, ct).ConfigureAwait(false);
+        var resp = await SendJsonAsync($"games/{NxmProtocolService.TargetGameDomain}/mods/md5_search/{md5Hex.Trim().ToLowerInvariant()}.json", ct).ConfigureAwait(false);
         if (!resp.Success || resp.Data is null)
         {
             return new NexusApiResponse<IReadOnlyList<NexusMd5Match>>(false, resp.Code, resp.Message, null);
@@ -241,13 +430,7 @@ public sealed class NexusApiService
 
     public async Task<NexusApiResponse<IReadOnlyList<NexusModFileInfo>>> GetModFilesAsync(int modId, CancellationToken ct = default)
     {
-        var apiKey = GetPlainApiKey();
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            return new NexusApiResponse<IReadOnlyList<NexusModFileInfo>>(false, "NO_API_KEY", "Nexus API key is required.", null);
-        }
-
-        var resp = await SendJsonAsync($"games/{NxmProtocolService.TargetGameDomain}/mods/{modId}/files.json?category=main,update", apiKey, ct).ConfigureAwait(false);
+        var resp = await SendJsonAsync($"games/{NxmProtocolService.TargetGameDomain}/mods/{modId}/files.json?category=main,update", ct).ConfigureAwait(false);
         if (!resp.Success || resp.Data is null)
         {
             return new NexusApiResponse<IReadOnlyList<NexusModFileInfo>>(false, resp.Code, resp.Message, null);
@@ -287,19 +470,13 @@ public sealed class NexusApiService
         long? nxmExpires = null,
         CancellationToken ct = default)
     {
-        var apiKey = GetPlainApiKey();
-        if (string.IsNullOrWhiteSpace(apiKey))
-        {
-            return new NexusApiResponse<IReadOnlyList<string>>(false, "NO_API_KEY", "Nexus API key is required.", null);
-        }
-
         var path = $"games/{NxmProtocolService.TargetGameDomain}/mods/{modId}/files/{fileId}/download_link.json";
         if (!string.IsNullOrWhiteSpace(nxmKey) && nxmExpires.HasValue)
         {
             path += $"?key={Uri.EscapeDataString(nxmKey)}&expires={nxmExpires.Value}";
         }
 
-        var resp = await SendJsonAsync(path, apiKey, ct).ConfigureAwait(false);
+        var resp = await SendJsonAsync(path, ct).ConfigureAwait(false);
         if (!resp.Success || resp.Data is null)
         {
             return new NexusApiResponse<IReadOnlyList<string>>(false, resp.Code, resp.Message, null);
@@ -323,22 +500,37 @@ public sealed class NexusApiService
         }
     }
 
-    private async Task<NexusApiResponse<JsonDocument>> SendJsonAsync(string relativeUrl, string apiKey, CancellationToken ct)
+    private async Task<NexusApiResponse<JsonDocument>> SendJsonAsync(string relativeUrl, CancellationToken ct, bool allowRefreshRetry = true)
     {
+        var accessToken = await GetValidAccessTokenAsync(ct).ConfigureAwait(false);
+        if (string.IsNullOrWhiteSpace(accessToken))
+        {
+            return new NexusApiResponse<JsonDocument>(false, "NEXUS_NOT_SIGNED_IN", "Sign in with Nexus Mods (OAuth 2.0) first.", null);
+        }
+
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, relativeUrl);
-            req.Headers.Add("apikey", apiKey);
-            req.Headers.Add("Application-Name", "RoNModSwitcher");
-            req.Headers.Add("Application-Version", "1.1.0");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+            req.Headers.Add("Application-Name", "VosienModManager");
+            req.Headers.Add("Application-Version", "2.0.0");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             UpdateRateLimits(resp);
 
+            if (resp.StatusCode == HttpStatusCode.Unauthorized && allowRefreshRetry && !string.IsNullOrWhiteSpace(GetPlainRefreshToken()))
+            {
+                var refreshed = await RefreshAccessTokenAsync(ct: ct).ConfigureAwait(false);
+                if (refreshed.Success)
+                {
+                    return await SendJsonAsync(relativeUrl, ct, allowRefreshRetry: false).ConfigureAwait(false);
+                }
+            }
+
             if (resp.StatusCode == HttpStatusCode.Unauthorized || resp.StatusCode == HttpStatusCode.Forbidden)
             {
-                return new NexusApiResponse<JsonDocument>(false, "NEXUS_AUTH_FAILED", "Invalid or unauthorized Nexus API key.", null);
+                return new NexusApiResponse<JsonDocument>(false, "NEXUS_AUTH_FAILED", "Nexus Mods OAuth session expired or unauthorized. Please sign in again.", null);
             }
             if (resp.StatusCode == (HttpStatusCode)429)
             {
@@ -371,6 +563,73 @@ public sealed class NexusApiService
         }
     }
 
+    private async Task<string?> GetValidAccessTokenAsync(CancellationToken ct)
+    {
+        DateTime? expiresAt;
+        string? access;
+        string? refresh;
+        lock (_lock)
+        {
+            expiresAt = _store.AccessTokenExpiresAtUtc;
+            access = DecryptLocked(_store.EncryptedAccessToken);
+            refresh = DecryptLocked(_store.EncryptedRefreshToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(access)) return null;
+
+        if (expiresAt.HasValue && expiresAt.Value <= DateTime.UtcNow.AddMinutes(2) && !string.IsNullOrWhiteSpace(refresh))
+        {
+            var refreshed = await RefreshAccessTokenAsync(ct: ct).ConfigureAwait(false);
+            if (refreshed.Success)
+            {
+                lock (_lock)
+                {
+                    return DecryptLocked(_store.EncryptedAccessToken);
+                }
+            }
+        }
+
+        return access;
+    }
+
+    private static async Task WriteCallbackHtmlAsync(HttpListenerResponse response, bool success, string? error)
+    {
+        try
+        {
+            var title = success ? "Signed in to Vosien Mod Manager" : "Nexus Mods Sign-In Failed";
+            var msg = success
+                ? "Authentication succeeded. You can close this browser tab and return to Vosien Mod Manager."
+                : $"Authentication could not be completed ({WebUtility.HtmlEncode(error ?? "unknown_error")}). You can close this tab and try again.";
+            var html = $"<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>{title}</title>" +
+                       "<style>body{background:#151314;color:#f2efea;font-family:Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;}" +
+                       ".card{background:#1e1b1c;border:1px solid #b08666;border-radius:10px;padding:28px 32px;max-width:460px;text-align:center;}" +
+                       "h1{font-size:18px;margin:0 0 10px;color:#e08a4c;}p{font-size:14px;color:#c9c2bc;margin:0;line-height:1.5;}</style></head>" +
+                       $"<body><div class=\"card\"><h1>{title}</h1><p>{msg}</p></div></body></html>";
+            var bytes = Encoding.UTF8.GetBytes(html);
+            response.StatusCode = success ? 200 : 400;
+            response.ContentType = "text/html; charset=utf-8";
+            response.ContentLength64 = bytes.Length;
+            await response.OutputStream.WriteAsync(bytes).ConfigureAwait(false);
+            response.OutputStream.Close();
+        }
+        catch { }
+    }
+
+    private static string? ExtractOAuthError(string body)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            var root = doc.RootElement;
+            if (root.TryGetProperty("error_description", out var dEl) && dEl.ValueKind == JsonValueKind.String)
+                return dEl.GetString();
+            if (root.TryGetProperty("error", out var eEl) && eEl.ValueKind == JsonValueKind.String)
+                return eEl.GetString();
+        }
+        catch { }
+        return null;
+    }
+
     private void UpdateRateLimits(HttpResponseMessage resp)
     {
         int? daily = TryReadIntHeader(resp, "x-rl-daily-remaining");
@@ -397,19 +656,24 @@ public sealed class NexusApiService
         return null;
     }
 
-    private string? GetPlainApiKey()
+    private string? GetPlainRefreshToken()
     {
         lock (_lock)
         {
-            if (string.IsNullOrWhiteSpace(_store.EncryptedApiKey)) return null;
-            try
-            {
-                return _protector.Unprotect(_store.EncryptedApiKey);
-            }
-            catch
-            {
-                return null;
-            }
+            return DecryptLocked(_store.EncryptedRefreshToken);
+        }
+    }
+
+    private string? DecryptLocked(string? encrypted)
+    {
+        if (string.IsNullOrWhiteSpace(encrypted)) return null;
+        try
+        {
+            return _protector.Unprotect(encrypted);
+        }
+        catch
+        {
+            return null;
         }
     }
 

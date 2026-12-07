@@ -161,21 +161,18 @@ public sealed class AppBridge
                 return (_controller.UpdateModMetadata(modId, nexusModId, version), true);
             }
 
-            case "saveNexusApiKey":
+            case "startNexusOAuthLogin":
             {
-                var apiKey = GetString(payload, "apiKey") ?? string.Empty;
-                var saveRes = _controller.SaveNexusApiKey(apiKey);
-                if (!saveRes.Success) return (saveRes, true);
-                var valRes = Task.Run(() => _controller.ValidateNexusKeyAsync()).GetAwaiter().GetResult();
-                return (valRes, true);
+                var res = Task.Run(() => _controller.StartNexusOAuthLoginAsync()).GetAwaiter().GetResult();
+                return (res, true);
             }
 
-            case "clearNexusApiKey":
-                return (_controller.ClearNexusApiKey(), true);
+            case "disconnectNexusAccount":
+                return (_controller.DisconnectNexusAccount(), true);
 
-            case "validateNexusKey":
+            case "validateNexusAccount":
             {
-                var res = Task.Run(() => _controller.ValidateNexusKeyAsync()).GetAwaiter().GetResult();
+                var res = Task.Run(() => _controller.ValidateNexusAccountAsync()).GetAwaiter().GetResult();
                 return (res, true);
             }
 

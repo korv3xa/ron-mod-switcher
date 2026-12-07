@@ -145,7 +145,7 @@ public class Ue4ssAutoInstallTests : IDisposable
         Directory.CreateDirectory(settingsDir);
         var metaSvc = new ModMetadataService(settingsDir);
         var apiSvc = new NexusApiService(new HttpClient(handler), null);
-        apiSvc.SaveApiKey("test-api-key");
+        apiSvc.SaveOAuthTokens("test-oauth-token");
         var modEngine = new ModEngine(metaSvc);
         var procSvc = new GameProcessService(_ => false);
         var dlSvc = new NexusDownloadService(apiSvc, modEngine, metaSvc, procSvc, new HttpClient(handler), Path.Combine(_tempRoot, "dl"));

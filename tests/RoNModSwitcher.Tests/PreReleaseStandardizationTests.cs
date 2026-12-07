@@ -35,7 +35,7 @@ public class PreReleaseStandardizationTests : IDisposable
         var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound));
         var metaSvc = new ModMetadataService(storageDir);
         var apiSvc = new NexusApiService(new HttpClient(handler), new TestProtector(), storageDir);
-        apiSvc.SaveApiKey("valid-key");
+        apiSvc.SaveOAuthTokens("valid-oauth-token");
 
         var profileSvc = new ProfileService(storageDir);
         var settings = profileSvc.LoadSettings();
@@ -104,7 +104,7 @@ public class PreReleaseStandardizationTests : IDisposable
         });
 
         var apiSvc = new NexusApiService(new HttpClient(handler), new TestProtector(), storageDir);
-        apiSvc.SaveApiKey("valid-key");
+        apiSvc.SaveOAuthTokens("valid-oauth-token");
         var updateSvc = new ModUpdateService(apiSvc, metaSvc);
         var scanned = engine.Scan(paths).Mods;
         await updateSvc.MatchModsByMd5Async(scanned);

@@ -22,7 +22,7 @@ public class SmartUpdateAndMapConflictTests : IDisposable
     }
 
     [Fact]
-    public async Task SmartCheckAndMatchUpdates_WithoutApiKey_ReturnsMissingKeyError()
+    public async Task SmartCheckAndMatchUpdates_WithoutOAuth_ReturnsNotSignedInError()
     {
         var storageDir = Path.Combine(_tempRoot, "AppDataNoKey");
         Directory.CreateDirectory(storageDir);
@@ -33,11 +33,11 @@ public class SmartUpdateAndMapConflictTests : IDisposable
 
         var res = await controller.SmartCheckAndMatchUpdatesAsync();
         Assert.False(res.Success);
-        Assert.Equal("NEXUS_API_KEY_MISSING", res.Code);
+        Assert.Equal("NEXUS_NOT_SIGNED_IN", res.Code);
     }
 
     [Fact]
-    public async Task SmartCheckAndMatchUpdates_WithApiKey_MatchesMd5AndDetectsUpdate()
+    public async Task SmartCheckAndMatchUpdates_WithOAuth_MatchesMd5AndDetectsUpdate()
     {
         var storageDir = Path.Combine(_tempRoot, "AppDataWithKey");
         Directory.CreateDirectory(storageDir);
@@ -69,7 +69,7 @@ public class SmartUpdateAndMapConflictTests : IDisposable
 
         var metaSvc = new ModMetadataService(storageDir);
         var apiSvc = new NexusApiService(new HttpClient(handler), new TestProtector(), storageDir);
-        apiSvc.SaveApiKey("valid-key");
+        apiSvc.SaveOAuthTokens("valid-oauth-token");
 
         var profileSvc = new ProfileService(storageDir);
         var settings = profileSvc.LoadSettings();

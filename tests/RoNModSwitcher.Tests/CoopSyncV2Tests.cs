@@ -240,8 +240,8 @@ public sealed class CoopSyncV2Tests : IDisposable
             modUpdateService: updateSvc,
             nexusDownloadService: dlSvc);
 
-        controller.SaveNexusApiKey("prem_key");
-        Assert.True((await controller.ValidateNexusKeyAsync()).Success);
+        nexusApi.SaveOAuthTokens("prem_oauth_token");
+        Assert.True((await controller.ValidateNexusAccountAsync()).Success);
 
         var missing = new List<MissingSharedModDto>
         {
