@@ -1,0 +1,160 @@
+{
+  "schemaVersion": 1,
+  "id": "RoNCustomAmmoNamer",
+  "displayName": "Custom Ammo Namer",
+  "version": "1.0.0",
+  "description": {
+    "en": "Zero-.pak ammunition name, caliber, and description customizer with a 39-round Realistic Preset, offline AmmoEditor.html, and live F9 Hot-Reload.",
+    "tr": "Sıfır .pak çakışmalı mermi adı, kalibre ve açıklama özelleştirme modu; 39 mermilik Gerçekçi Preset, çevrimdışı AmmoEditor.html ve anlık F9 yenileme içerir.",
+    "de": "Munitionsnamen-, Kaliber- und Beschreibungs-Customizer ohne .pak-Dateien mit 39 realistischen Patronen, Offline-AmmoEditor.html und F9-Hot-Reload.",
+    "fr": "Personnalisation des noms, calibres et descriptions de munitions sans .pak, avec un preset réaliste de 39 munitions, AmmoEditor.html hors ligne et F9.",
+    "es": "Personalizador de nombres, calibres y descripciones de munición sin archivos .pak, con preset realista de 39 municiones, AmmoEditor.html offline y recarga F9.",
+    "it": "Personalizza nomi, calibri e descrizioni delle munizioni senza file .pak, con preset realistico da 39 munizioni, AmmoEditor.html offline e ricarica F9.",
+    "pt": "Personalize nomes, calibres e descrições de munições sem arquivos .pak, com preset realista de 39 munições, AmmoEditor.html offline e recarga F9.",
+    "pl": "Personalizacja nazw, kalibrów i opisów amunicji bez plików .pak, z realistycznym presetem 39 nabojów, edytorem offline AmmoEditor.html i przeładowaniem F9.",
+    "ru": "Настройка названий, калибров и описаний боеприпасов без .pak-файлов: реалистичный пресет (39 патронов), оффлайн AmmoEditor.html и перезагрузка по F9.",
+    "zh": "零 .pak 冲突的弹药名称、口径与描述自定义模组，内置 39 种写实弹药预设、离线 AmmoEditor.html 与 F9 即时热重载。",
+    "ja": ".pak 不要の弾薬名・口径・説明カスタマイザー。39種のリアルプリセット、オフライン AmmoEditor.html、F9 即時ホットリロードを搭載。",
+    "ko": ".pak 파일 없이 탄약 이름·구경·설명을 커스터마이징하는 모드. 39종 현실적 프리셋, 오프라인 AmmoEditor.html 및 F9 즉시 리로드를 지원합니다."
+  },
+  "configRelativePath": "Scripts/config.override.lua",
+  "nexusUrl": "https://www.nexusmods.com/readyornot/mods/9636",
+  "settings": [
+    {
+      "key": "Enabled",
+      "type": "bool",
+      "default": true,
+      "advanced": false,
+      "label": {
+        "en": "Enable Mod",
+        "tr": "Modu Etkinleştir",
+        "de": "Mod aktivieren",
+        "fr": "Activer le mod",
+        "es": "Activar mod",
+        "it": "Attiva mod",
+        "pt": "Ativar mod",
+        "pl": "Włącz mod",
+        "ru": "Включить мод",
+        "zh": "启用模组",
+        "ja": "MODを有効化",
+        "ko": "모드 활성화"
+      },
+      "description": {
+        "en": "Enables or disables runtime ammunition name, caliber, and description overrides.",
+        "tr": "Çalışma zamanı mermi adı, kalibre ve açıklama özelleştirmelerini açar veya kapatır.",
+        "de": "Aktiviert oder deaktiviert benutzerdefinierte Munitionsnamen, Kaliber und Beschreibungen.",
+        "fr": "Active ou désactive la personnalisation des noms, calibres et descriptions de munitions.",
+        "es": "Activa o desactiva la personalización de nombres, calibres y descripciones de munición.",
+        "it": "Attiva o disattiva la personalizzazione di nomi, calibri e descrizioni delle munizioni.",
+        "pt": "Ativa ou desativa a personalização de nomes, calibres e descrições de munições.",
+        "pl": "Włącza lub wyłącza nadpisywanie nazw, kalibrów i opisów amunicji w czasie rzeczywistym.",
+        "ru": "Включает или отключает замену названий, калибров и описаний боеприпасов.",
+        "zh": "启用或禁用运行时的弹药名称、口径与描述自定义覆盖。",
+        "ja": "実行時の弾薬名・口径・説明の上書きを有効または無効にします。",
+        "ko": "런타임 탄약 이름, 구경 및 설명 사용자 지정을 활성화하거나 비활성화합니다."
+      }
+    },
+    {
+      "key": "LoadPresets",
+      "type": "bool",
+      "default": true,
+      "advanced": false,
+      "label": {
+        "en": "Load Presets",
+        "tr": "Presetleri Yükle",
+        "de": "Presets laden",
+        "fr": "Charger les presets",
+        "es": "Cargar presets",
+        "it": "Carica preset",
+        "pt": "Carregar presets",
+        "pl": "Wczytaj presety",
+        "ru": "Загружать пресеты",
+        "zh": "加载预设",
+        "ja": "プリセットを読み込む",
+        "ko": "프리셋 불러오기"
+      },
+      "description": {
+        "en": "Automatically loads active .ini and .lua presets from the Presets/ folder.",
+        "tr": "Presets/ klasöründeki aktif .ini ve .lua preset dosyalarını otomatik yükler.",
+        "de": "Lädt aktive .ini- und .lua-Presets automatisch aus dem Ordner Presets/.",
+        "fr": "Charge automatiquement les presets .ini et .lua actifs du dossier Presets/.",
+        "es": "Carga automáticamente los presets .ini y .lua activos de la carpeta Presets/.",
+        "it": "Carica automaticamente i preset .ini e .lua attivi dalla cartella Presets/.",
+        "pt": "Carrega automaticamente presets .ini e .lua ativos da pasta Presets/.",
+        "pl": "Automatycznie wczytuje aktywne presety .ini i .lua z folderu Presets/.",
+        "ru": "Автоматически загружает активные пресеты .ini и .lua из папки Presets/.",
+        "zh": "自动加载 Presets/ 文件夹中已启用的 .ini 和 .lua 预设文件。",
+        "ja": "Presets/ フォルダ内の有効な .ini / .lua プリセットを自動的に読み込みます。",
+        "ko": "Presets/ 폴더에 있는 활성 .ini 및 .lua 프리셋을 자동으로 불러옵니다."
+      }
+    },
+    {
+      "key": "ReloadKey",
+      "type": "keybind",
+      "default": "F9",
+      "advanced": false,
+      "label": {
+        "en": "Hot-Reload Key",
+        "tr": "Canlı Yenileme Tuşu",
+        "de": "Hot-Reload-Taste",
+        "fr": "Touche de rechargement",
+        "es": "Tecla de recarga",
+        "it": "Tasto ricarica rapida",
+        "pt": "Tecla de recarga",
+        "pl": "Klawisz przeładowania",
+        "ru": "Клавиша перезагрузки",
+        "zh": "热重载按键",
+        "ja": "ホットリロードキー",
+        "ko": "핫 리로드 키"
+      },
+      "description": {
+        "en": "In-game key used to reload ammo_names.ini and presets live without restarting.",
+        "tr": "Oyunu yeniden başlatmadan ammo_names.ini ve presetleri canlı yenilemek için kullanılan tuş.",
+        "de": "Taste im Spiel zum sofortigen Neuladen von ammo_names.ini und Presets ohne Neustart.",
+        "fr": "Touche en jeu pour recharger ammo_names.ini et les presets sans redémarrer.",
+        "es": "Tecla en juego para recargar ammo_names.ini y presets al instante sin reiniciar.",
+        "it": "Tasto in gioco per ricaricare ammo_names.ini e preset senza riavviare.",
+        "pt": "Tecla no jogo para recarregar ammo_names.ini e presets sem reiniciar.",
+        "pl": "Klawisz w grze do natychmiastowego przeładowania ammo_names.ini i presetów.",
+        "ru": "Клавиша в игре для мгновенной перезагрузки ammo_names.ini и пресетов без перезапуска.",
+        "zh": "无需重启游戏即可即时重载 ammo_names.ini 与预设的快捷键。",
+        "ja": "再起動せずに ammo_names.ini とプリセットを即時再読込するゲーム内キー。",
+        "ko": "게임 재시작 없이 ammo_names.ini와 프리셋을 즉시 다시 불러오는 단축키입니다."
+      }
+    },
+    {
+      "key": "DebugProbe",
+      "type": "bool",
+      "default": false,
+      "advanced": true,
+      "label": {
+        "en": "Debug Probe Logging",
+        "tr": "Hata Ayıklama (Probe) Günlüğü",
+        "de": "Debug-Probe-Protokoll",
+        "fr": "Journal de débogage (Probe)",
+        "es": "Registro de depuración (Probe)",
+        "it": "Log di debug (Probe)",
+        "pt": "Log de depuração (Probe)",
+        "pl": "Logowanie diagnostyczne (Probe)",
+        "ru": "Отладочный лог (Probe)",
+        "zh": "调试探针日志",
+        "ja": "デバッグプローブログ",
+        "ko": "디버그 프로브 로그"
+      },
+      "description": {
+        "en": "Logs raw weapon keys, ammo keys, and UI widget text to UE4SS.log.",
+        "tr": "Ham silah/mermi anahtarlarını ve UI widget metinlerini UE4SS.log dosyasına yazar.",
+        "de": "Protokolliert rohe Waffen-/Munitionsschlüssel und UI-Texte in UE4SS.log.",
+        "fr": "Enregistre les clés brutes d'armes/munitions et les textes UI dans UE4SS.log.",
+        "es": "Registra las claves de arma/munición y textos de interfaz en UE4SS.log.",
+        "it": "Registra chiavi arma/munizioni e testi UI in UE4SS.log.",
+        "pt": "Registra chaves de arma/munição e textos de interface no UE4SS.log.",
+        "pl": "Zapisuje surowe klucze broni/amunicji oraz teksty UI w pliku UE4SS.log.",
+        "ru": "Записывает ключи оружия/патронов и тексты виджетов в UE4SS.log.",
+        "zh": "将原始武器键名、弹药键名和界面文本输出到 UE4SS.log。",
+        "ja": "生の武器キー、弾薬キー、UIテキストを UE4SS.log に記録します。",
+        "ko": "원본 무기 키, 탄약 키 및 UI 텍스트를 UE4SS.log에 기록합니다."
+      }
+    }
+  ]
+}
