@@ -1,10 +1,10 @@
 {
-  "latestVersion": "2.0.0",
-  "releaseDate": "2026-12-06",
-  "downloadUrl": "https://www.nexusmods.com/readyornot",
+  "latestVersion": "2.0.1",
+  "releaseDate": "2026-12-13",
+  "downloadUrl": "https://github.com/korv3xa/ron-mod-switcher/releases/latest",
   "changelog": {
-    "en": "Vosien Mod Manager v2.0.0 — Smart Mod Updater, Map Conflict Filter, Discord Rich Presence, 12-Language UI.",
-    "tr": "Vosien Mod Manager v2.0.0 — Akıllı Mod Güncelleyici, Harita Çakışma Filtresi, Discord Rich Presence, 12 Dil Desteği."
+    "en": "Vosien Mod Manager v2.0.1 — Fixed GitHub auto-update & remote catalog URLs, added RoNCustomAmmoNamer v1.0.0 catalog support.",
+    "tr": "Vosien Mod Manager v2.0.1 — GitHub otomatik güncelleme ve uzak katalog adresleri düzeltildi, RoNCustomAmmoNamer v1.0.0 katalog desteği eklendi."
   },
   "critical": false
 }

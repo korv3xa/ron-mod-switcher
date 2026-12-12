@@ -1916,7 +1916,7 @@ async function init() {
   if (!window.chrome?.webview) {
     // Browser static design preview fallback (never runs inside WebView2 desktop app)
     applySnapshot({
-      appVersion: "2.0.0",
+      appVersion: "2.0.1",
       resolvedLanguage: "tr",
       gameRunning: false,
       activeInstallation: { displayLabel: "Epic Games", installPath: "C:\\Games\\Epic Games\\ReadyOrNot", configExists: true, configIniPath: "C:\\Users\\...\\GameUserSettings.ini", platform: "epic", isAutoDetected: true },

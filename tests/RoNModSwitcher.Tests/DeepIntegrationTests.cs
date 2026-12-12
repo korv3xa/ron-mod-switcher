@@ -174,7 +174,7 @@ public class DeepIntegrationTests : IDisposable
             }
             """);
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         Assert.True(svc.SaveModConfig(install, "RoNSmartLoadout", new Dictionary<string, string>
         {
             ["ApplyPresetKey"] = "F10",

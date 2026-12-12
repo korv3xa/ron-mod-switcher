@@ -154,7 +154,7 @@ public class PreReleaseStandardizationTests : IDisposable
             using (var sw = new StreamWriter(zip.CreateEntry(prefix + "enabled.txt").Open())) sw.Write("");
         }
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var (res, modId) = svc.InstallUe4ssModArchive(install, zipPath);
         Assert.True(res.Success, $"{res.Code}: {res.Message}");
         Assert.Equal("RoNLiveRankHUD", modId);

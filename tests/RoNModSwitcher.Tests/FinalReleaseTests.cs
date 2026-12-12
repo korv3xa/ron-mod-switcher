@@ -75,7 +75,7 @@ public sealed class FinalReleaseTests : IDisposable
             var dwmDisabled = Path.Combine(win64Dir, "dwmapi.dll.ronswitch.disabled");
 
             var snap0 = controller.GetSnapshot();
-            Assert.Equal("2.0.0", snap0.AppVersion);
+            Assert.Equal("2.0.1", snap0.AppVersion);
             Assert.Equal(Ue4ssLoaderState.Enabled, snap0.Ue4ssLoaderState);
 
             // Switch to Vanilla -> dwmapi.dll renamed

@@ -6,8 +6,8 @@ namespace RoNModSwitcher.Core.Services;
 
 public sealed class AppUpdateService
 {
-    public const string DefaultManifestUrl = "https://raw.githubusercontent.com/Korvexa/vosien-mod-manager/main/version.json";
-    public const string DefaultFallbackDownloadUrl = "https://www.nexusmods.com/readyornot";
+    public const string DefaultManifestUrl = "https://raw.githubusercontent.com/korv3xa/ron-mod-switcher/main/version.json";
+    public const string DefaultFallbackDownloadUrl = "https://github.com/korv3xa/ron-mod-switcher/releases/latest";
 
     private readonly HttpClient _http;
     private readonly string _manifestUrl;
@@ -26,13 +26,13 @@ public sealed class AppUpdateService
     {
         var normalizedCurrent = NormalizeVersionString(currentVersion);
         if (string.IsNullOrEmpty(normalizedCurrent))
-            normalizedCurrent = "2.0.0";
+            normalizedCurrent = "2.0.1";
 
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, _manifestUrl);
             req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.0"));
+            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.1"));
 
             using var resp = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)

@@ -32,7 +32,7 @@ public class VosienModsConfigServiceTests : IDisposable
         File.WriteAllText(Path.Combine(magDir, "config.lua"),
             "return {\n    RepackKey = \"HOME\",\n    BaseDelayMs = 2500,\n    SkipActiveMag = false,\n    SlowWalkMultiplier = 0.16,\n}\n");
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var scanned = svc.ScanMods(_tempRoot);
         Assert.Single(scanned);
         Assert.True(scanned[0].IsEnabled);
@@ -95,7 +95,7 @@ public class VosienModsConfigServiceTests : IDisposable
             }
             """);
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var initial = svc.ScanMods(_tempRoot).Single();
         Assert.Equal("true", initial.Settings.First(s => s.Key == "StepByStepTransfer").Value);
         Assert.Equal("bottom-center", initial.Settings.First(s => s.Key == "ProgressHudPosition").Value);
@@ -147,7 +147,7 @@ public class VosienModsConfigServiceTests : IDisposable
         var overridePath = Path.Combine(scriptsDir, "config.override.lua");
         File.WriteAllText(configPath, originalConfig, new UTF8Encoding(false));
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var res = svc.SaveModConfig(_tempRoot, "RoNLiveRankHUD", new Dictionary<string, string>
         {
             ["DefaultMode"] = "minimal",
@@ -186,7 +186,7 @@ public class VosienModsConfigServiceTests : IDisposable
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
-            var svc = new VosienModsConfigService();
+            var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
             var res = svc.SaveModConfig(_tempRoot, "RoNLiveRankHUD", new Dictionary<string, string>
             {
                 ["HudOpacity"] = "0,85"
@@ -214,7 +214,7 @@ public class VosienModsConfigServiceTests : IDisposable
         File.WriteAllText(Path.Combine(legacyRoot, "mods.txt"), "RoNLiveRankHUD : 1\n");
         File.WriteAllText(Path.Combine(legacyScriptsDir, "config.lua"), "return {\n    FontSize = 14\n}\n");
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var legacyScan = svc.ScanMods(_tempRoot).Single();
         Assert.True(legacyScan.IsEnabled);
         Assert.Equal("14", legacyScan.Settings.First(s => s.Key == "FontSize").Value);
@@ -247,7 +247,7 @@ public class VosienModsConfigServiceTests : IDisposable
         Directory.CreateDirectory(scriptsDir);
         File.WriteAllText(Path.Combine(scriptsDir, "config.lua"), "return {}\n");
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var res = svc.SaveModConfig(_tempRoot, "RoNLiveRankHUD", new Dictionary<string, string>
         {
             ["DefaultMode"] = "minimal",
@@ -282,7 +282,7 @@ public class VosienModsConfigServiceTests : IDisposable
             }
             """);
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var prevCulture = CultureInfo.CurrentCulture;
         try
         {
@@ -315,7 +315,7 @@ public class VosienModsConfigServiceTests : IDisposable
         Directory.CreateDirectory(scriptsDir);
         File.WriteAllText(Path.Combine(scriptsDir, "config.lua"), "return { ApplyPresetKey = Key.PAGE_DOWN }\n");
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         Assert.Equal("Missing", svc.ScanMods(_tempRoot).Single().Ue4ssState);
 
         var disabledPath = VosienModsConfigService.GetUe4ssLoaderDisabledPath(_tempRoot);
@@ -348,7 +348,7 @@ public class VosienModsConfigServiceTests : IDisposable
             }
             """);
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var scanned = svc.ScanMods(_tempRoot).Single();
 
         // Top-level keys must not be overwritten by nested MapPresets entries
@@ -420,7 +420,7 @@ public class VosienModsConfigServiceTests : IDisposable
         var configPath = Path.Combine(scriptsDir, "config.lua");
         File.WriteAllText(configPath, baseConfig);
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var saveRes = svc.SaveModConfig(_tempRoot, "VosienQoL", new Dictionary<string, string>
         {
             ["LobbyAndHQ.HqWalkSpeedMultiplier"] = "1.65",
@@ -467,7 +467,7 @@ public class VosienModsConfigServiceTests : IDisposable
             using (var sw = new StreamWriter(zip.CreateEntry("Mods/RoNNVGIRSync/enabled.txt").Open())) sw.Write("");
         }
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var (res, modId) = svc.InstallUe4ssModArchive(_tempRoot, zipPath);
         Assert.True(res.Success);
         Assert.Equal("RoNNVGIRSync", modId);
@@ -499,7 +499,7 @@ public class VosienModsConfigServiceTests : IDisposable
         File.WriteAllText(configLuaPath, baseContent);
         var originalBytes = File.ReadAllBytes(configLuaPath);
 
-        var service = new VosienModsConfigService();
+        var service = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var mods = service.ScanMods(_tempRoot);
         var gen12 = Assert.Single(mods, m => m.Id == "RoNGen12ExtendedMag");
 
@@ -555,7 +555,7 @@ public class VosienModsConfigServiceTests : IDisposable
         File.WriteAllText(configLuaPath, baseContent);
         var originalBytes = File.ReadAllBytes(configLuaPath);
 
-        var service = new VosienModsConfigService();
+        var service = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var mods = service.ScanMods(_tempRoot);
         var shieldMod = Assert.Single(mods, m => m.Id == "RoNClearShield");
 
@@ -620,7 +620,7 @@ public class VosienModsConfigServiceTests : IDisposable
         File.WriteAllText(configLuaPath, baseContent);
         var originalBytes = File.ReadAllBytes(configLuaPath);
 
-        var service = new VosienModsConfigService();
+        var service = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var mods = service.ScanMods(_tempRoot);
         var rescueMod = Assert.Single(mods, m => m.Id == "RoNRescueUnstuck");
         Assert.Equal("RIGHT", Assert.Single(rescueMod.Settings, f => f.Key == "ScanStuckKey").Value);

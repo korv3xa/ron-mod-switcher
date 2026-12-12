@@ -1883,7 +1883,7 @@ public sealed class AppController : IDisposable
             lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         }
 
-        var currentVersion = string.IsNullOrWhiteSpace(currentVersionOverride) ? "2.0.0" : currentVersionOverride.Trim();
+        var currentVersion = string.IsNullOrWhiteSpace(currentVersionOverride) ? "2.0.1" : currentVersionOverride.Trim();
         var info = await _appUpdateService.CheckForUpdateAsync(
             currentVersion,
             lang,

@@ -498,7 +498,7 @@ public sealed record PollStatusResult(bool GameRunning, bool WorkspaceDirty, Dow
 public sealed record WorkspaceSnapshot
 {
     public string AppName { get; init; } = "Vosien Mod Manager";
-    public string AppVersion { get; init; } = "2.0.0";
+    public string AppVersion { get; init; } = "2.0.1";
     public string StudioName { get; init; } = "Vosien Labs";
     public string DiscordUrl { get; init; } = "https://discord.gg/F9dSFqwCxV";
     public string ResolvedLanguage { get; init; } = "en";
@@ -529,8 +529,8 @@ public enum AppUpdateCheckStatus
 public sealed record AppUpdateInfo
 {
     public AppUpdateCheckStatus CheckStatus { get; init; } = AppUpdateCheckStatus.Failed;
-    public string CurrentVersion { get; init; } = "2.0.0";
-    public string LatestVersion { get; init; } = "2.0.0";
+    public string CurrentVersion { get; init; } = "2.0.1";
+    public string LatestVersion { get; init; } = "2.0.1";
     public string ReleaseDate { get; init; } = string.Empty;
     public string DownloadUrl { get; init; } = string.Empty;
     public string Changelog { get; init; } = string.Empty;

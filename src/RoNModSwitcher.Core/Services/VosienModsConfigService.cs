@@ -10,7 +10,7 @@ namespace RoNModSwitcher.Core.Services;
 
 public sealed class VosienModsConfigService
 {
-    public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/Korvexa/vosien-mod-manager/main/vosien-catalog.json";
+    public const string DefaultCatalogUrl = "https://raw.githubusercontent.com/korv3xa/ron-mod-switcher/main/vosien-catalog.json";
     private static readonly TimeSpan CatalogCacheTtl = TimeSpan.FromHours(6);
 
     private sealed record FieldSchema(
@@ -1070,7 +1070,7 @@ public sealed class VosienModsConfigService
 
             using var req = new HttpRequestMessage(HttpMethod.Get, _catalogUrl);
             req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.0"));
+            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.1"));
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)

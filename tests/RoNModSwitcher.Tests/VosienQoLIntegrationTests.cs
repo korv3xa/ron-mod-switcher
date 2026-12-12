@@ -154,7 +154,7 @@ public class VosienQoLIntegrationTests : IDisposable
     public void Scan_And_Save_VosienQoL_Preserves_Comments_And_Nested_Tables()
     {
         var configPath = CreateSampleVosienQolConfig();
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
 
         var scanned = svc.ScanMods(_tempRoot);
         var qol = Assert.Single(scanned, m => m.Id == "VosienQoL");
@@ -203,7 +203,7 @@ public class VosienQoLIntegrationTests : IDisposable
     public void SetModEnabled_Toggles_VosienQoL_In_ModsTxt_And_EnabledTxt()
     {
         CreateSampleVosienQolConfig();
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var modsRoot = VosienModsConfigService.GetUe4ssModsRoot(_tempRoot);
 
         var offRes = svc.SetModEnabled(_tempRoot, "VosienQoL", false);
@@ -252,5 +252,51 @@ public class VosienQoLIntegrationTests : IDisposable
                 Assert.True(doc.RootElement.TryGetProperty(key, out _), $"Missing '{key}' in {Path.GetFileName(file)}");
             }
         }
+    }
+
+    [Fact]
+    public void VosienQoL_SourceSchema_HasZeroKeybindConflicts_WithAll9EcosystemMods()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var schemaPath = Path.Combine(repoRoot, "mods-src", "VosienQoL", "vosien_schema.json");
+        var catalogPath = Path.Combine(repoRoot, "vosien-catalog.json");
+
+        Assert.True(File.Exists(schemaPath), "mods-src/VosienQoL/vosien_schema.json must exist");
+        Assert.True(File.Exists(catalogPath), "vosien-catalog.json must exist");
+
+        // Verify vosien-catalog.json contains VosienQoL
+        using (var catDoc = JsonDocument.Parse(File.ReadAllText(catalogPath, Encoding.UTF8)))
+        {
+            var modsArr = catDoc.RootElement.GetProperty("mods").EnumerateArray();
+            Assert.Contains(modsArr, m => string.Equals(m.GetProperty("id").GetString(), "VosienQoL", StringComparison.OrdinalIgnoreCase));
+        }
+
+        // All default keys claimed by the 9 standalone Vosien Suite Nexus mods
+        var ecosystemKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "F2",                          // RoNClearShield & RoNGen12ExtendedMag (Debug)
+            "F5",                          // RoNNVGIRSync
+            "F6", "F7", "F8", "F9",        // RoNSearchTracker (Tactical Sweep) + RoNCustomAmmoNamer (F9)
+            "F10", "F11",                  // RoNLiveRankHUD
+            "HOME", "END",                 // RoNSmartMagRepack
+            "PAGE_UP", "PAGE_DOWN", "INS", "INSERT", // RoNSmartLoadout
+            "UP", "UP_ARROW", "RIGHT", "RIGHT_ARROW" // RoNRescueUnstuck
+        };
+
+        using var schemaDoc = JsonDocument.Parse(File.ReadAllText(schemaPath, Encoding.UTF8));
+        var qolKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var setting in schemaDoc.RootElement.GetProperty("settings").EnumerateArray())
+        {
+            if (setting.TryGetProperty("type", out var tEl) && string.Equals(tEl.GetString(), "keybind", StringComparison.OrdinalIgnoreCase))
+            {
+                var defKey = setting.GetProperty("default").GetString() ?? string.Empty;
+                Assert.False(string.IsNullOrWhiteSpace(defKey));
+                Assert.True(qolKeys.Add(defKey), $"Duplicate internal keybind in VosienQoL: {defKey}");
+                Assert.DoesNotContain(defKey, ecosystemKeys);
+            }
+        }
+
+        Assert.Equal(6, qolKeys.Count);
     }
 }

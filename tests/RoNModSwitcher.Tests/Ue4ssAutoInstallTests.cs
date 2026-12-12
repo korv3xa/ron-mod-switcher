@@ -59,7 +59,7 @@ public class Ue4ssAutoInstallTests : IDisposable
 
         Assert.Equal(ModEngine.ModArchiveType.Ue4ssLua, ModEngine.DetectArchiveType(zipPath));
 
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var (res, modId) = svc.InstallUe4ssModArchive(install, zipPath);
 
         Assert.True(res.Success, $"{res.Code}: {res.Message}");
@@ -83,7 +83,7 @@ public class Ue4ssAutoInstallTests : IDisposable
         File.WriteAllText(Path.Combine(scriptsDir, "config.lua"), "return { ApplyPresetKey = Key.F12 }\n");
 
         var zipPath = CreateUe4ssZip(Path.Combine(_tempRoot, "loadout_update.zip"), "return { ApplyPresetKey = Key.F8 }\n");
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
         var (res, _) = svc.InstallUe4ssModArchive(install, zipPath);
 
         Assert.True(res.Success, $"{res.Code}: {res.Message}");
@@ -97,7 +97,7 @@ public class Ue4ssAutoInstallTests : IDisposable
     {
         var noUe4ssInstall = CreateGameInstall(withUe4ss: false);
         var zipPath = CreateUe4ssZip(Path.Combine(_tempRoot, "tracker.zip"));
-        var svc = new VosienModsConfigService();
+        var svc = new VosienModsConfigService(cacheDirectory: Path.Combine(_tempRoot, "Cache"));
 
         var (missingRes, _) = svc.InstallUe4ssModArchive(noUe4ssInstall, zipPath);
         Assert.False(missingRes.Success);
