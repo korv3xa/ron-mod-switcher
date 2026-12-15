@@ -21,7 +21,7 @@ try {
     }
 
     $PortableDir = Join-Path $Root "dist\portable"
-    $ZipPath = Join-Path $Root "dist\VosienModManager_v2.0.1_NexusMods.zip"
+    $ZipPath = Join-Path $Root "dist\VosienModManager_v2.0.2_NexusMods.zip"
     $StageDir = Join-Path $Root "dist\_stage_zip"
 
     Write-Host "=== [2/4] Publishing Standalone Single-File EXE ===" -ForegroundColor Cyan

@@ -20,7 +20,7 @@ public partial class MainWindow : Window
 {
     private const string VirtualOrigin = "https://app.ronmodswitcher.local";
     private const string ResourcePrefix = "RoNModSwitcher.App.wwwroot.";
-    private const string DiscordInviteUrl = "https://discord.gg/F9dSFqwCxV";
+    private const string DiscordInviteUrl = "https://discord.gg/xtgd59zmct";
 
     private readonly AppController _controller;
     private readonly AppBridge _bridge;

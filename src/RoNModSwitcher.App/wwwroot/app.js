@@ -1,6 +1,6 @@
 import { formatT, loadLocale, hasTranslation, SUPPORTED_LANGUAGES } from "./i18n.js";
 
-const DISCORD_URL = "https://discord.gg/F9dSFqwCxV";
+const DISCORD_URL = "https://discord.gg/xtgd59zmct";
 
 let snapshot = null;
 let currentLang = "en";
@@ -1916,7 +1916,7 @@ async function init() {
   if (!window.chrome?.webview) {
     // Browser static design preview fallback (never runs inside WebView2 desktop app)
     applySnapshot({
-      appVersion: "2.0.1",
+      appVersion: "2.0.2",
       resolvedLanguage: "tr",
       gameRunning: false,
       activeInstallation: { displayLabel: "Epic Games", installPath: "C:\\Games\\Epic Games\\ReadyOrNot", configExists: true, configIniPath: "C:\\Users\\...\\GameUserSettings.ini", platform: "epic", isAutoDetected: true },

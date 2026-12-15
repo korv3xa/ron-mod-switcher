@@ -305,7 +305,7 @@ public sealed class NexusApiService
             };
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
             req.Headers.Add("Application-Name", "VosienModManager");
-            req.Headers.Add("Application-Version", "2.0.1");
+            req.Headers.Add("Application-Version", "2.0.2");
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             var body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
@@ -513,7 +513,7 @@ public sealed class NexusApiService
             using var req = new HttpRequestMessage(HttpMethod.Get, relativeUrl);
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
             req.Headers.Add("Application-Name", "VosienModManager");
-            req.Headers.Add("Application-Version", "2.0.1");
+            req.Headers.Add("Application-Version", "2.0.2");
             req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);

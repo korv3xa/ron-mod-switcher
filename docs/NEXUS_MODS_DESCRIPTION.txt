@@ -1,5 +1,8 @@
-[b][size=5]RoN Mod Switcher v2.0.0 — Ready or Not Mod Manager & Instant Vanilla Switcher[/size][/b]
+[b][size=5]RoN Mod Switcher / Vosien Mod Manager v2.0.2 — Ready or Not Mod Manager & Instant Vanilla Switcher[/size][/b]
 [i]Built by Vosien Studio[/i]
+[size=2][url=https://vosienlabs.xyz]vosienlabs.xyz[/url]  •  [url=https://discord.gg/xtgd59zmct]Join Discord[/url]  •  [url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url][/size]
+
+[quote][b]UPDATE STATUS (v2.0+ Under Nexus Mods Review):[/b] The newest release (including the latest Vosien Suite features and update notifications) is currently under review by Nexus Mods moderation. While awaiting approval here, you can download the latest build directly from GitHub to access all features right away: [url=https://github.com/korv3xa/ron-mod-switcher/releases/latest]GitHub Releases[/url][/quote]
 
 Tired of manually cutting and pasting [b]~mods[/b] folders or wiping [b]mod.io[/b] cache just to join a public Vanilla lobby — then struggling to remember which mods your Co-Op squad uses?
 
@@ -30,10 +33,21 @@ Tired of manually cutting and pasting [b]~mods[/b] folders or wiping [b]mod.io[/
 [b][size=4]Security & Verification (0/64 Clean)[/size][/b]
 [list]
 [*][b]VirusTotal Scan (ZIP):[/b] [url=https://www.virustotal.com/gui/file/ebe75a6018a543bce097bed8ad2a83c90e7cd3ccd0bf838ee6aff95a0e30d970?nocache=1]View VirusTotal Report (0/64 Clean)[/url]
-[*][b]ZIP SHA-256:[/b] [i]ebe75a6018a543bce097bed8ad2a83c90e7cd3ccd0bf838ee6aff95a0e30d970[/i]
-[*][b]EXE SHA-256:[/b] [i]1072898f561a139489f23fd3663a7a8f440cd59a3f329fe58688e4203167b8ff[/i]
+[*][b]ZIP SHA-256:[/b] [i]59092da9ae92085befe9dd383ce26a39621b47c8c6a10e0a1f8101ae42ccd0a8[/i]
+[*][b]EXE SHA-256:[/b] [i]a10f908ecab1eba8123fb411798088ce4dc5e784802181ab72c2002019036a7a[/i]
 [/list]
 
-[b][size=4]Community & Support[/size][/b]
-Need help or want to report a bug? Join the Vosien Studio Discord:
-[url=https://discord.gg/29bndFuds3]https://discord.gg/29bndFuds3[/url]
+[line]
+
+[size=4][b]COMMUNITY, UPDATES & SUPPORT[/b][/size]
+Want early access to upcoming Vosien Suite mods, fast troubleshooting after game updates, or a say in what gets built next?
+[list]
+[*][b]Discord Community ([url=https://discord.gg/xtgd59zmct]Join Vosien Labs Discord[/url]):[/b] Get [b]early beta builds[/b] before Nexus release, report bugs directly, request features, and vote on upcoming mods.[/*]
+[*][b]Official Website ([url=https://vosienlabs.xyz]vosienlabs.xyz[/url]):[/b] Browse the full Vosien Suite catalog, Vosien Mod Manager, changelogs, and free local tools.[/*]
+[*][b]Support Development ([url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url]):[/b] All Vosien Labs mods are free and ad-free. If this mod improved your game and you would like to support future updates, buying a coffee is always appreciated—never required.[/*]
+[/list]
+
+[line]
+
+[center][size=3][b]VOSIEN LABS[/b][/size]
+[size=2][url=https://discord.gg/xtgd59zmct]Discord[/url]  •  [url=https://vosienlabs.xyz]Website[/url]  •  [url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url][/size][/center]

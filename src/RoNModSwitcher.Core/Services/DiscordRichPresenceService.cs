@@ -216,7 +216,7 @@ public sealed class DiscordRichPresenceService : IDiscordPresenceService
                 },
                 Buttons =
                 [
-                    new Button { Label = "Vosien Discord", Url = "https://discord.gg/F9dSFqwCxV" },
+                    new Button { Label = "Vosien Discord", Url = "https://discord.gg/xtgd59zmct" },
                     new Button { Label = "Nexus Mods", Url = "https://www.nexusmods.com/readyornot" }
                 ]
             };

@@ -1,10 +1,10 @@
 {
-  "latestVersion": "2.0.1",
-  "releaseDate": "2026-12-13",
+  "latestVersion": "2.0.2",
+  "releaseDate": "2026-12-15",
   "downloadUrl": "https://github.com/korv3xa/ron-mod-switcher/releases/latest",
   "changelog": {
-    "en": "Vosien Mod Manager v2.0.1 — Fixed GitHub auto-update & remote catalog URLs, added RoNCustomAmmoNamer v1.0.0 catalog support.",
-    "tr": "Vosien Mod Manager v2.0.1 — GitHub otomatik güncelleme ve uzak katalog adresleri düzeltildi, RoNCustomAmmoNamer v1.0.0 katalog desteği eklendi."
+    "en": "Vosien Mod Manager v2.0.2 — Updated official Vosien Labs Discord invite links across UI, Rich Presence, and Nexus documentation.",
+    "tr": "Vosien Mod Manager v2.0.2 — Arayüz, Discord Rich Presence ve Nexus dokümantasyonundaki resmi Vosien Labs Discord davet bağlantıları güncellendi."
   },
   "critical": false
 }

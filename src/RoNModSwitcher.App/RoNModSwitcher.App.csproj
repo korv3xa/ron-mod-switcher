@@ -21,9 +21,9 @@
     <Company>Vosien Labs</Company>
     <Authors>Vosien Labs</Authors>
     <Copyright>Copyright © 2026 Vosien Labs</Copyright>
-    <Version>2.0.1</Version>
-    <AssemblyVersion>2.0.1.0</AssemblyVersion>
-    <FileVersion>2.0.1.0</FileVersion>
+    <Version>2.0.2</Version>
+    <AssemblyVersion>2.0.2.0</AssemblyVersion>
+    <FileVersion>2.0.2.0</FileVersion>
     <Description>Ready or Not Mod &amp; Online Profile Switcher by Vosien Labs</Description>
   </PropertyGroup>
 

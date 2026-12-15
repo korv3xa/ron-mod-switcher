@@ -26,13 +26,13 @@ public sealed class AppUpdateService
     {
         var normalizedCurrent = NormalizeVersionString(currentVersion);
         if (string.IsNullOrEmpty(normalizedCurrent))
-            normalizedCurrent = "2.0.1";
+            normalizedCurrent = "2.0.2";
 
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, _manifestUrl);
             req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.1"));
+            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.2"));
 
             using var resp = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
