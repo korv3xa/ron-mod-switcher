@@ -1,10 +1,10 @@
 {
-  "latestVersion": "2.0.2",
-  "releaseDate": "2026-12-15",
+  "latestVersion": "2.0.3",
+  "releaseDate": "2026-12-27",
   "downloadUrl": "https://github.com/korv3xa/ron-mod-switcher/releases/latest",
   "changelog": {
-    "en": "Vosien Mod Manager v2.0.2 — Updated official Vosien Labs Discord invite links across UI, Rich Presence, and Nexus documentation.",
-    "tr": "Vosien Mod Manager v2.0.2 — Arayüz, Discord Rich Presence ve Nexus dokümantasyonundaki resmi Vosien Labs Discord davet bağlantıları güncellendi."
+    "en": "Vosien Mod Manager v2.0.3 — Security & stability hardening: atomic profiles.json with corrupt-file backup, schema/UE4SS path-traversal & Zip-Slip guards, transactional profile rollback, workspace concurrency lock, HTTPS-only Nexus links, non-blocking UI bridge, and VosienQoL v1.0.1 Co-Op safety fixes.",
+    "tr": "Vosien Mod Manager v2.0.3 — Güvenlik ve kararlılık güncellemesi: bozuk profiles.json yedekleme ve atomik kayıt, şema/UE4SS path-traversal ve Zip-Slip koruması, profil uygulama geri alma (rollback), workspace eşzamanlılık kilidi, yalnızca HTTPS indirme/link doğrulaması, donmayan arka plan UI köprüsü ve VosienQoL v1.0.1 Co-Op düzeltmeleri."
   },
   "critical": false
 }

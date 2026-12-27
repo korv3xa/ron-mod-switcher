@@ -1,0 +1,41 @@
+[center][size=5][b]VOSIEN QOL v1.0.1[/b][/size]
+[size=2]All-in-One Modular Quality of Life Suite for Ready or Not — by Vosien Labs[/size]
+[size=2][url=https://vosienlabs.xyz]vosienlabs.xyz[/url]  •  [url=https://discord.gg/xtgd59zmct]Join Discord[/url]  •  [url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url][/size][/center]
+
+[line]
+
+[size=4][b]OVERVIEW[/b][/size]
+[b]VosienQoL[/b] is a modular, zero-[b].pak[/b] RE-UE4SS Quality of Life suite for [b]Ready or Not[/b] — combining HQ movement comfort, PostProcess visual clarity, HUD toggle, flashlight/NVG tuning, smart compliance callouts, fire mode memory, HQ fast travel, and optional host-only tools in one configurable package.
+
+[size=4][b]KEY FEATURES[/b][/size]
+[list]
+[*][b]HQ & Lobby Comfort (Client-Safe):[/b] Optional walk speed boost inside HQ/Lobby (never active in mission maps).[/*]
+[*][b]Visual Clarity & PostProcess Cleanup (Client-Safe):[/b] Independently disable vignette, chromatic aberration, film grain, motion blur, gas mask vignette, or set a custom FOV override.[/*]
+[*][b]HUD Toggle ([b]-[/b]) & Reapply ([b]=[/b]):[/b] Toggle in-game HUD visibility or reapply QoL settings anytime with conflict-free hotkeys.[/*]
+[*][b]Flashlight & NVG Clarity (Client-Safe):[/b] Optional flashlight intensity/attenuation/cone tuning and NVG exposure offset.[/*]
+[*][b]Smart Compliance Callout ([b]F4[/b]) & Fire Mode Memory (Client-Safe):[/b] Rhythmic hold or auto-sight callout assistant, plus persistent weapon fire mode memory across missions.[/*]
+[*][b]HQ Fast Travel ([b]F3[/b]):[/b] Cycle between calibrated HQ stations (Loadout, Briefing, Shooting Range, Training).[/*]
+[*][b]Host-Only Modules & SafeCoopOnly Guard:[/b] Optional interaction speedups and double-tap [b]DEL[/b] instant mission retry; set [b]SafeCoopOnly = true[/b] to automatically skip all non-client-safe modules.[/*]
+[/list]
+
+[size=4][b]INSTALLATION[/b][/size]
+[list=1]
+[*]Install [b]RE-UE4SS[/b] for Ready or Not.[/*]
+[*]Extract the archive into [b]ReadyOrNot\Binaries\Win64\ue4ss\[/b] (or copy [b]Mods\VosienQoL\[/b] into [b]ReadyOrNot\Binaries\Win64\ue4ss\Mods\[/b]) so that [b]Mods\VosienQoL\enabled.txt[/b] exists.[/*]
+[*]Configure modules in [b]Scripts/config.override.lua[/b] or via [b]Vosien Mod Manager[/b].[/*]
+[/list]
+
+[line]
+
+[size=4][b]COMMUNITY, UPDATES & SUPPORT[/b][/size]
+Want early access to upcoming Vosien Suite mods, fast troubleshooting after game updates, or a say in what gets built next?
+[list]
+[*][b]Discord Community ([url=https://discord.gg/xtgd59zmct]Join Vosien Labs Discord[/url]):[/b] Get [b]early beta builds[/b] before Nexus release, report bugs directly, request features, and vote on upcoming mods.[/*]
+[*][b]Official Website ([url=https://vosienlabs.xyz]vosienlabs.xyz[/url]):[/b] Browse the full Vosien Suite catalog, Vosien Mod Manager, changelogs, and free local tools.[/*]
+[*][b]Support Development ([url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url]):[/b] All Vosien Labs mods are free and ad-free. If this mod improved your game and you would like to support future updates, buying a coffee is always appreciated—never required.[/*]
+[/list]
+
+[line]
+
+[center][size=3][b]VOSIEN LABS[/b][/size]
+[size=2][url=https://discord.gg/xtgd59zmct]Discord[/url]  •  [url=https://vosienlabs.xyz]Website[/url]  •  [url=https://buymeacoffee.com/vosien]Buy Me a Coffee[/url][/size][/center]

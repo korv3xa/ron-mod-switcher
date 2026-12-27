@@ -26,13 +26,13 @@ public sealed class AppUpdateService
     {
         var normalizedCurrent = NormalizeVersionString(currentVersion);
         if (string.IsNullOrEmpty(normalizedCurrent))
-            normalizedCurrent = "2.0.2";
+            normalizedCurrent = "2.0.3";
 
         try
         {
             using var req = new HttpRequestMessage(HttpMethod.Get, _manifestUrl);
             req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.2"));
+            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.3"));
 
             using var resp = await _http.SendAsync(req, cancellationToken).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
@@ -91,8 +91,9 @@ public sealed class AppUpdateService
                 IsDismissed = isDismissed
             };
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.WriteLine($"[AppUpdateService] Update check failed: {ex.Message}");
             return FailedResult(normalizedCurrent);
         }
     }

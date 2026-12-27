@@ -209,16 +209,29 @@ public sealed class VosienModsConfigService
     public static string GetLegacyUe4ssModsRoot(string installPath)
         => Path.Combine(installPath, "ReadyOrNot", "Binaries", "Win64", "Mods");
 
+    public static bool IsSafeModId(string? modId)
+    {
+        if (string.IsNullOrWhiteSpace(modId)) return false;
+        if (modId is "." or "..") return false;
+        if (modId.Contains("..", StringComparison.Ordinal)) return false;
+        return Regex.IsMatch(modId, @"^[A-Za-z0-9._-]+$");
+    }
+
     private static (string? ModsRoot, string? ModDir) ResolveModDirectory(string installPath, string modId)
     {
+        if (!IsSafeModId(modId))
+            return (null, null);
+
         var primaryRoot = GetUe4ssModsRoot(installPath);
-        var primaryDir = Path.Combine(primaryRoot, modId);
-        if (Directory.Exists(primaryDir))
+        var primaryRootFull = Path.GetFullPath(primaryRoot + Path.DirectorySeparatorChar);
+        var primaryDir = Path.GetFullPath(Path.Combine(primaryRoot, modId));
+        if (primaryDir.StartsWith(primaryRootFull, StringComparison.OrdinalIgnoreCase) && Directory.Exists(primaryDir))
             return (primaryRoot, primaryDir);
 
         var fallbackRoot = GetLegacyUe4ssModsRoot(installPath);
-        var fallbackDir = Path.Combine(fallbackRoot, modId);
-        if (Directory.Exists(fallbackDir))
+        var fallbackRootFull = Path.GetFullPath(fallbackRoot + Path.DirectorySeparatorChar);
+        var fallbackDir = Path.GetFullPath(Path.Combine(fallbackRoot, modId));
+        if (fallbackDir.StartsWith(fallbackRootFull, StringComparison.OrdinalIgnoreCase) && Directory.Exists(fallbackDir))
             return (fallbackRoot, fallbackDir);
 
         return (null, null);
@@ -336,7 +349,14 @@ public sealed class VosienModsConfigService
                 : Path.GetFileNameWithoutExtension(zipPath);
         }
 
-        var modRootDir = Path.Combine(modsRoot, modId);
+        if (!IsSafeModId(modId))
+            return (OperationResult.Fail("INVALID_MOD_ID", $"Unsafe UE4SS mod folder name '{modId}' rejected."), null);
+
+        var modsRootFull = Path.GetFullPath(modsRoot + Path.DirectorySeparatorChar);
+        var modRootDir = Path.GetFullPath(Path.Combine(modsRoot, modId));
+        if (!modRootDir.StartsWith(modsRootFull, StringComparison.OrdinalIgnoreCase))
+            return (OperationResult.Fail("INVALID_MOD_ID", $"UE4SS mod target path escapes Mods root."), null);
+
         var modRootFull = Path.GetFullPath(modRootDir + Path.DirectorySeparatorChar);
 
         foreach (var (entry, rel) in entries)
@@ -581,6 +601,9 @@ public sealed class VosienModsConfigService
 
     public OperationResult SaveModConfig(string installPath, string modId, IDictionary<string, string> updates)
     {
+        if (!IsSafeModId(modId))
+            return OperationResult.Fail("INVALID_MOD_ID", $"Unsafe mod id: {modId}");
+
         var schema = GetMergedSchemas(installPath).FirstOrDefault(m => string.Equals(m.Id, modId, StringComparison.OrdinalIgnoreCase));
         if (schema is null)
             return OperationResult.Fail("UNKNOWN_VOSIEN_MOD", $"Unknown Vosien mod: {modId}");
@@ -589,7 +612,9 @@ public sealed class VosienModsConfigService
         if (modDir is null)
             return OperationResult.Fail("MOD_NOT_INSTALLED", $"{schema.DisplayName} is not installed.");
 
-        var configPath = ResolveConfigPath(modDir, schema.ConfigRelativePath);
+        if (!TryResolveConfigPath(modDir, schema.ConfigRelativePath, out var configPath))
+            return OperationResult.Fail("INVALID_CONFIG_PATH", $"Config path '{schema.ConfigRelativePath}' escapes the mod directory.");
+
         var scriptsDir = Path.GetDirectoryName(configPath) ?? Path.Combine(modDir, "Scripts");
 
         if (schema.UseOverrideFile)
@@ -736,6 +761,9 @@ public sealed class VosienModsConfigService
 
     public OperationResult ResetModConfig(string installPath, string modId)
     {
+        if (!IsSafeModId(modId))
+            return OperationResult.Fail("INVALID_MOD_ID", $"Unsafe mod id: {modId}");
+
         var schema = GetMergedSchemas(installPath).FirstOrDefault(m => string.Equals(m.Id, modId, StringComparison.OrdinalIgnoreCase));
         if (schema is null)
             return OperationResult.Fail("UNKNOWN_VOSIEN_MOD", $"Unknown Vosien mod: {modId}");
@@ -744,7 +772,9 @@ public sealed class VosienModsConfigService
         if (modDir is null)
             return OperationResult.Fail("MOD_NOT_INSTALLED", $"{schema.DisplayName} is not installed.");
 
-        var configPath = ResolveConfigPath(modDir, schema.ConfigRelativePath);
+        if (!TryResolveConfigPath(modDir, schema.ConfigRelativePath, out var configPath))
+            return OperationResult.Fail("INVALID_CONFIG_PATH", $"Config path '{schema.ConfigRelativePath}' escapes the mod directory.");
+
         var scriptsDir = Path.GetDirectoryName(configPath) ?? Path.Combine(modDir, "Scripts");
         var overridePath = Path.Combine(scriptsDir, "config.override.lua");
         if (File.Exists(overridePath))
@@ -971,20 +1001,60 @@ public sealed class VosienModsConfigService
                 return $"\"{cleanKey}\"";
 
             default:
-                return $"\"{v.Replace("\"", "\\\"")}\"";
+                return $"\"{EscapeLuaString(v)}\"";
         }
+    }
+
+    private static string EscapeLuaString(string input)
+        => input
+            .Replace("\\", "\\\\")
+            .Replace("\"", "\\\"")
+            .Replace("\r", "\\r")
+            .Replace("\n", "\\n")
+            .Replace("\0", string.Empty);
+
+    private static bool TryResolveConfigPath(string modDir, string? configRelativePath, out string resolvedPath)
+    {
+        var rel = string.IsNullOrWhiteSpace(configRelativePath) ? "scripts/config.lua" : configRelativePath.Trim();
+        if (Path.IsPathRooted(rel))
+        {
+            resolvedPath = string.Empty;
+            return false;
+        }
+
+        var parts = rel.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 0 || parts.Any(p => p is "." or ".." || p.Contains(':')))
+        {
+            resolvedPath = string.Empty;
+            return false;
+        }
+
+        var modDirFull = Path.GetFullPath(modDir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar);
+        var candidate = Path.GetFullPath(Path.Combine(new[] { modDir }.Concat(parts).ToArray()));
+        if (!candidate.StartsWith(modDirFull, StringComparison.OrdinalIgnoreCase))
+        {
+            resolvedPath = string.Empty;
+            return false;
+        }
+
+        if (File.Exists(candidate))
+        {
+            resolvedPath = candidate;
+            return true;
+        }
+
+        var defaultCap = Path.GetFullPath(Path.Combine(modDir, "Scripts", "config.lua"));
+        resolvedPath = defaultCap.StartsWith(modDirFull, StringComparison.OrdinalIgnoreCase) && File.Exists(defaultCap)
+            ? defaultCap
+            : candidate;
+        return true;
     }
 
     private static string ResolveConfigPath(string modDir, string? configRelativePath)
     {
-        var rel = string.IsNullOrWhiteSpace(configRelativePath) ? "scripts/config.lua" : configRelativePath.Trim();
-        var parts = rel.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries);
-        var candidate = Path.Combine(new[] { modDir }.Concat(parts).ToArray());
-        if (File.Exists(candidate))
-            return candidate;
-        // Fallback to capitalized Scripts/config.lua on case-sensitive setups
-        var defaultCap = Path.Combine(modDir, "Scripts", "config.lua");
-        return File.Exists(defaultCap) ? defaultCap : candidate;
+        if (TryResolveConfigPath(modDir, configRelativePath, out var safe))
+            return safe;
+        return Path.Combine(modDir, "Scripts", "config.lua");
     }
 
     private IReadOnlyList<ModSchema> GetMergedSchemas(string? installPath)
@@ -1070,7 +1140,7 @@ public sealed class VosienModsConfigService
 
             using var req = new HttpRequestMessage(HttpMethod.Get, _catalogUrl);
             req.Headers.UserAgent.Clear();
-            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.2"));
+            req.Headers.UserAgent.Add(new ProductInfoHeaderValue("VosienModManager", "2.0.3"));
 
             using var resp = await _http.SendAsync(req, ct).ConfigureAwait(false);
             if (!resp.IsSuccessStatusCode)
@@ -1098,9 +1168,9 @@ public sealed class VosienModsConfigService
 
             return true;
         }
-        catch
+        catch (Exception ex)
         {
-            // Offline / timeout / 404: silently fall back to cache or embedded Catalog
+            System.Diagnostics.Trace.WriteLine($"[VosienModsConfigService] Remote catalog fetch skipped: {ex.Message}");
             return false;
         }
     }
@@ -1121,9 +1191,9 @@ public sealed class VosienModsConfigService
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Ignore corrupt cache
+            System.Diagnostics.Trace.WriteLine($"[VosienModsConfigService] Ignored corrupt catalog cache: {ex.Message}");
         }
     }
 
@@ -1181,7 +1251,7 @@ public sealed class VosienModsConfigService
 
         var id = GetJsonString(el, "id");
         if (string.IsNullOrWhiteSpace(id)) id = fallbackId;
-        if (string.IsNullOrWhiteSpace(id)) return null;
+        if (!IsSafeModId(id)) return null;
 
         var displayName = GetJsonString(el, "displayName");
         if (string.IsNullOrWhiteSpace(displayName)) displayName = id;
@@ -1189,7 +1259,15 @@ public sealed class VosienModsConfigService
         var version = GetJsonString(el, "version");
         var nexusUrl = GetJsonString(el, "nexusUrl");
         var configRel = GetJsonString(el, "configRelativePath");
-        if (string.IsNullOrWhiteSpace(configRel)) configRel = "scripts/config.lua";
+        if (string.IsNullOrWhiteSpace(configRel))
+        {
+            configRel = "scripts/config.lua";
+        }
+        else if (Path.IsPathRooted(configRel) ||
+                 configRel.Split(['/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(p => p is "." or ".." || p.Contains(':')))
+        {
+            return null;
+        }
 
         var (descFallback, descDict) = ReadLocalizedText(el, "description");
 
@@ -1234,8 +1312,8 @@ public sealed class VosienModsConfigService
         }
 
         return new ModSchema(
-            id.Trim(),
-            displayName.Trim(),
+            id!.Trim(),
+            displayName!.Trim(),
             descFallback ?? string.Empty,
             fields.ToArray(),
             UseOverrideFile: true,

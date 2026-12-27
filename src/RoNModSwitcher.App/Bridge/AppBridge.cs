@@ -43,7 +43,10 @@ public sealed class AppBridge
         _openExternalUrlOverride = openExternalUrlOverride;
     }
 
-    public string HandleMessage(string rawJson, CoreWebView2WebMessageReceivedEventArgs? args = null)
+    public string HandleMessage(
+        string rawJson,
+        CoreWebView2WebMessageReceivedEventArgs? args = null,
+        IReadOnlyList<string>? preExtractedDroppedPaths = null)
     {
         string requestId = string.Empty;
         try
@@ -75,7 +78,7 @@ public sealed class AppBridge
 
                 var payload = root.TryGetProperty("payload", out var payEl) ? payEl : default;
 
-                var (opResult, includeSnapshot) = ExecuteAction(action, payload, args);
+                var (opResult, includeSnapshot) = ExecuteAction(action, payload, args, preExtractedDroppedPaths);
                 var snapshot = includeSnapshot ? _controller.GetSnapshot() : null;
 
                 return JsonSerializer.Serialize(new
@@ -102,7 +105,8 @@ public sealed class AppBridge
     private (OperationResult Result, bool IncludeSnapshot) ExecuteAction(
         string action,
         JsonElement payload,
-        CoreWebView2WebMessageReceivedEventArgs? args)
+        CoreWebView2WebMessageReceivedEventArgs? args,
+        IReadOnlyList<string>? preExtractedDroppedPaths = null)
     {
         switch (action)
         {
@@ -203,9 +207,11 @@ public sealed class AppBridge
                 if (res.Success && res.Code == "OPEN_NEXUS_FILES_PAGE" && res.Data is not null)
                 {
                     var urlProp = res.Data.GetType().GetProperty("url")?.GetValue(res.Data)?.ToString();
-                    if (!string.IsNullOrWhiteSpace(urlProp))
+                    if (!string.IsNullOrWhiteSpace(urlProp) &&
+                        Uri.TryCreate(urlProp, UriKind.Absolute, out var parsedUrl) &&
+                        parsedUrl.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
                     {
-                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(urlProp) { UseShellExecute = true }); } catch { }
+                        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(parsedUrl.AbsoluteUri) { UseShellExecute = true }); } catch { }
                     }
                 }
                 return (res, true);
@@ -472,7 +478,9 @@ public sealed class AppBridge
 
             case "filesDropped":
             {
-                var droppedPaths = ExtractDroppedPaths(args);
+                var droppedPaths = preExtractedDroppedPaths is not null
+                    ? preExtractedDroppedPaths.ToList()
+                    : ExtractDroppedPaths(args);
                 if (droppedPaths.Count == 0)
                 {
                     return (OperationResult.Fail("NO_DROPPED_PATHS", "Could not read dropped file paths from Windows Explorer."), false);
@@ -630,7 +638,7 @@ public sealed class AppBridge
         }
     }
 
-    private static List<string> ExtractDroppedPaths(CoreWebView2WebMessageReceivedEventArgs? args)
+    public static List<string> ExtractDroppedPaths(CoreWebView2WebMessageReceivedEventArgs? args)
     {
         var paths = new List<string>();
         if (args is null) return paths;

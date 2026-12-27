@@ -53,7 +53,7 @@ M.definition = {
         local cfg = ctx.config.HUDAndUI or {}
         hudHidden = (cfg.StartWithHudHidden == true)
 
-        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.ToggleHud) or "F9"
+        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.ToggleHud) or "OEM_MINUS"
         local bound = ctx.ue.SafeRegisterKeyBind(keyName, {}, function()
             hudHidden = not hudHidden
             setHudVisible(ctx, not hudHidden)

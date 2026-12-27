@@ -40,7 +40,7 @@ M.definition = {
         return true
     end,
     init = function(ctx)
-        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.ReapplyQoL) or "F8"
+        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.ReapplyQoL) or "OEM_PLUS"
         local bound = ctx.ue.SafeRegisterKeyBind(keyName, {}, function()
             ctx.lifecycle.TriggerManualRefresh(ctx)
         end)

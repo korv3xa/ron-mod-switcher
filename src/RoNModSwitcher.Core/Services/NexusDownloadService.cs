@@ -15,6 +15,12 @@ public sealed class NexusDownloadService
     private readonly object _stateLock = new();
     private DownloadProgressSnapshot _progress = new();
     private CancellationTokenSource? _activeCts;
+    private SemaphoreSlim? _workspaceLock;
+
+    public void SetWorkspaceLock(SemaphoreSlim workspaceLock)
+    {
+        _workspaceLock = workspaceLock;
+    }
 
     public NexusDownloadService(
         NexusApiService api,
@@ -110,6 +116,13 @@ public sealed class NexusDownloadService
             }
 
             var cdnUrl = linksRes.Data[0];
+            if (!Uri.TryCreate(cdnUrl, UriKind.Absolute, out var parsedCdnUri) ||
+                !parsedCdnUri.Scheme.Equals(Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            {
+                SetFailed("Rejected non-HTTPS Nexus download URL.");
+                return OperationResult.Fail("INVALID_DOWNLOAD_URL", "Only HTTPS download links are allowed.");
+            }
+
             var fileName = ResolveSafeFileName(expectedFileName, cdnUrl, modId, fileId);
             Directory.CreateDirectory(_tempDownloadsDir);
             tempFilePath = Path.Combine(_tempDownloadsDir, $"{Guid.NewGuid():N}_{fileName}");
@@ -144,68 +157,98 @@ public sealed class NexusDownloadService
 
             UpdateProgress(p => p with { State = DownloadState.Installing, Percent = 100 });
 
-            var archiveMd5 = ModMetadataService.ComputeFileMd5Hex(tempFilePath);
-            OperationResult installRes;
-            List<string> targetUnitIds;
-
-            if (Path.GetExtension(tempFilePath).Equals(".zip", StringComparison.OrdinalIgnoreCase) &&
-                ModEngine.DetectArchiveType(tempFilePath) == ModEngine.ModArchiveType.Ue4ssLua)
+            bool lockAcquired = false;
+            var activeLock = _workspaceLock;
+            if (activeLock is not null)
             {
-                var (ueRes, ueModId) = _vosienModsService.InstallUe4ssModArchive(
-                    install.InstallPath,
-                    tempFilePath,
-                    nexusModId: modId,
-                    isGameRunning: false);
-                installRes = ueRes;
-                targetUnitIds = !string.IsNullOrWhiteSpace(ueModId)
-                    ? [$"ue4ss:{ueModId}"]
-                    : [];
-            }
-            else
-            {
-                var (pakRes, addedIds) = _modEngine.InstallModFiles(paths, new[] { tempFilePath }, preferVanillaStash);
-                installRes = pakRes;
-                targetUnitIds = addedIds.ToList();
+                await activeLock.WaitAsync(linkedCts.Token).ConfigureAwait(false);
+                lockAcquired = true;
             }
 
-            if (!installRes.Success)
+            try
             {
-                SetFailed(installRes.Message);
-                return installRes;
-            }
-
-            if (targetUnitIds.Count == 0 && !string.IsNullOrWhiteSpace(replaceModId))
-            {
-                targetUnitIds.Add(replaceModId);
-            }
-
-            foreach (var uid in targetUnitIds)
-            {
-                _metadataService.Upsert(new ModMetadataEntry
+                if (_processService.IsGameRunning(install.InstallPath))
                 {
-                    ModId = uid,
-                    Source = ModSource.Nexus,
-                    NexusGameDomain = NxmProtocolService.TargetGameDomain,
-                    NexusModId = modId,
-                    NexusFileId = fileId,
-                    Version = expectedVersion,
-                    ArchiveFileName = fileName,
-                    ArchiveMd5 = archiveMd5,
-                    InstalledAtUtc = DateTime.UtcNow,
-                    UploadedAtUtc = uploadedAtUtc ?? DateTime.UtcNow
-                });
-            }
+                    SetFailed("Ready or Not was started during download. Installation aborted.");
+                    return OperationResult.Fail("GAME_RUNNING", "Ready or Not is currently running. Close the game before installing mods.");
+                }
 
-            if (!string.IsNullOrWhiteSpace(replaceModId) &&
-                !targetUnitIds.Contains(replaceModId, StringComparer.OrdinalIgnoreCase))
+                var archiveMd5 = ModMetadataService.ComputeFileMd5Hex(tempFilePath);
+                OperationResult installRes;
+                List<string> targetUnitIds;
+
+                var archiveType = Path.GetExtension(tempFilePath).Equals(".zip", StringComparison.OrdinalIgnoreCase)
+                    ? ModEngine.DetectArchiveType(tempFilePath)
+                    : ModEngine.ModArchiveType.Pak;
+
+                if (archiveType == ModEngine.ModArchiveType.Corrupt)
+                {
+                    SetFailed("Downloaded archive is corrupted or unreadable.");
+                    return OperationResult.Fail("CORRUPT_ARCHIVE", "Downloaded zip archive is corrupted or invalid.");
+                }
+
+                if (archiveType == ModEngine.ModArchiveType.Ue4ssLua)
+                {
+                    var (ueRes, ueModId) = _vosienModsService.InstallUe4ssModArchive(
+                        install.InstallPath,
+                        tempFilePath,
+                        nexusModId: modId,
+                        isGameRunning: false);
+                    installRes = ueRes;
+                    targetUnitIds = !string.IsNullOrWhiteSpace(ueModId)
+                        ? [$"ue4ss:{ueModId}"]
+                        : [];
+                }
+                else
+                {
+                    var (pakRes, addedIds) = _modEngine.InstallModFiles(paths, new[] { tempFilePath }, preferVanillaStash);
+                    installRes = pakRes;
+                    targetUnitIds = addedIds.ToList();
+                }
+
+                if (!installRes.Success)
+                {
+                    SetFailed(installRes.Message);
+                    return installRes;
+                }
+
+                if (targetUnitIds.Count == 0 && !string.IsNullOrWhiteSpace(replaceModId))
+                {
+                    targetUnitIds.Add(replaceModId);
+                }
+
+                foreach (var uid in targetUnitIds)
+                {
+                    _metadataService.Upsert(new ModMetadataEntry
+                    {
+                        ModId = uid,
+                        Source = ModSource.Nexus,
+                        NexusGameDomain = NxmProtocolService.TargetGameDomain,
+                        NexusModId = modId,
+                        NexusFileId = fileId,
+                        Version = expectedVersion,
+                        ArchiveFileName = fileName,
+                        ArchiveMd5 = archiveMd5,
+                        InstalledAtUtc = DateTime.UtcNow,
+                        UploadedAtUtc = uploadedAtUtc ?? DateTime.UtcNow
+                    });
+                }
+
+                if (!string.IsNullOrWhiteSpace(replaceModId) &&
+                    !targetUnitIds.Contains(replaceModId, StringComparer.OrdinalIgnoreCase))
+                {
+                    _modEngine.DeleteMod(paths, replaceModId, sendToRecycleBin: true);
+                }
+
+                onInstalledIds?.Invoke(targetUnitIds);
+
+                UpdateProgress(p => p with { State = DownloadState.Completed, Percent = 100 });
+                return OperationResult.Ok("NEXUS_MOD_INSTALLED", $"Installed Nexus mod #{modId} ({fileName}).", data: targetUnitIds);
+            }
+            finally
             {
-                _modEngine.DeleteMod(paths, replaceModId, sendToRecycleBin: true);
+                if (lockAcquired) activeLock!.Release();
             }
-
-            onInstalledIds?.Invoke(targetUnitIds);
-
-            UpdateProgress(p => p with { State = DownloadState.Completed, Percent = 100 });
-            return OperationResult.Ok("NEXUS_MOD_INSTALLED", $"Installed Nexus mod #{modId} ({fileName}).", data: targetUnitIds);
         }
         catch (OperationCanceledException)
         {

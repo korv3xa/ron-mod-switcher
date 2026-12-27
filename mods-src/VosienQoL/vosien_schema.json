@@ -2,10 +2,20 @@
   "schemaVersion": 1,
   "id": "VosienQoL",
   "displayName": "VosienQoL",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": {
     "en": "All-in-One Quality of Life suite: HQ comfort, PostProcess clarity, HUD toggle, smart callouts, fire mode memory & host tools.",
-    "tr": "Hepsi bir arada yaşam kalitesi paketi: Karargâh konforu, görsel netlik, HUD gizleme, akıllı anons, atış modu hafızası ve sunucu araçları."
+    "tr": "Hepsi bir arada yaşam kalitesi paketi: Karargâh konforu, görsel netlik, HUD gizleme, akıllı anons, atış modu hafızası ve sunucu araçları.",
+    "de": "All-in-One Quality-of-Life-Paket: HQ-Komfort, PostProcess-Klarheit, HUD-Umschalter, Smart-Callouts, Feuermodus-Speicher & Host-Tools.",
+    "fr": "Suite Qualité de Vie tout-en-un : confort QG, clarté visuelle, bascule HUD, appels intelligents, mémoire de mode de tir et outils hôte.",
+    "es": "Suite todo en uno de calidad de vida: comodidad en HQ, claridad visual, ocultar HUD, avisos inteligentes, memoria de modo de disparo y herramientas de host.",
+    "it": "Suite All-in-One Quality of Life: comfort HQ, chiarezza visiva, attiva/disattiva HUD, avvisi intelligenti, memoria modalità di fuoco e strumenti host.",
+    "pt": "Pacote tudo-em-um de qualidade de vida: conforto no QG, clareza visual, alternar HUD, avisos inteligentes, memória de modo de disparo e ferramentas de host.",
+    "pl": "Pakiet All-in-One Quality of Life: wygoda w bazie, czystość obrazu, przełącznik HUD, inteligentne okrzyki, pamięć trybu ognia i narzędzia hosta.",
+    "ru": "Универсальный пакет улучшений: комфорт в штабе, четкость графики, скрытие HUD, умные окрики, память режима огня и инструменты хоста.",
+    "zh": "一站式体验优化套件：总部移动舒适度、画面清晰度、HUD开关、智能喊话、射击模式记忆与房主工具。",
+    "ja": "オールインワンQoLスイート：HQ快適化、ポストプロセス最適化、HUD切替、スマートコールアウト、射撃モード記憶＆ホストツール。",
+    "ko": "올인원 QoL 스위트: 본부 편의성, 화면 선명도, HUD 토글, 스마트 경고, 사격 모드 기억 및 호스트 도구."
   },
   "configRelativePath": "Scripts/config.lua",
   "nexusUrl": "https://www.nexusmods.com/readyornot",
@@ -16,12 +26,12 @@
     { "key": "SdkProbe.Enabled", "type": "bool", "default": false, "advanced": true, "label": { "en": "Enable SDK Probe Keybind", "tr": "SDK Tanı Tuşunu Etkinleştir" } },
     { "key": "SdkProbe.WriteToFile", "type": "bool", "default": true, "advanced": true, "label": { "en": "Write SDK Dump to File", "tr": "SDK Dökümünü Dosyaya Yaz" } },
 
-    { "key": "Keybinds.ToggleHud", "type": "keybind", "default": "F9", "label": { "en": "Toggle HUD Key", "tr": "HUD Aç/Kapa Tuşu" } },
-    { "key": "Keybinds.ReapplyQoL", "type": "keybind", "default": "F8", "label": { "en": "Re-Apply QoL Key", "tr": "QoL Yeniden Uygula Tuşu" } },
+    { "key": "Keybinds.ToggleHud", "type": "keybind", "default": "OEM_MINUS", "label": { "en": "Toggle HUD Key", "tr": "HUD Aç/Kapa Tuşu" } },
+    { "key": "Keybinds.ReapplyQoL", "type": "keybind", "default": "OEM_PLUS", "label": { "en": "Re-Apply QoL Key", "tr": "QoL Yeniden Uygula Tuşu" } },
     { "key": "Keybinds.HqFastTravelCycle", "type": "keybind", "default": "F3", "label": { "en": "HQ Fast Travel Key", "tr": "HQ Hızlı Seyahat Tuşu" } },
     { "key": "Keybinds.SmartCallout", "type": "keybind", "default": "F4", "label": { "en": "Smart Callout Key", "tr": "Akıllı Sesli Uyarı Tuşu" } },
     { "key": "Keybinds.InstantRetry", "type": "keybind", "default": "DEL", "label": { "en": "Instant Retry Key (Double-Tap)", "tr": "Anında Yeniden Dene Tuşu (Çift Basış)" } },
-    { "key": "Keybinds.SdkProbeDump", "type": "keybind", "default": "F10", "label": { "en": "SDK Probe Dump Key", "tr": "SDK Tanı Dökümü Tuşu" } },
+    { "key": "Keybinds.SdkProbeDump", "type": "keybind", "default": "PAUSE", "label": { "en": "SDK Probe Dump Key", "tr": "SDK Tanı Dökümü Tuşu" } },
 
     { "key": "LobbyAndHQ.Enabled", "type": "bool", "default": true, "label": { "en": "Enable HQ Comfort", "tr": "HQ Konforunu Etkinleştir" } },
     { "key": "LobbyAndHQ.EnableHqSpeedBoost", "type": "bool", "default": true, "label": { "en": "HQ Walk Speed Boost", "tr": "HQ Yürüme Hızı Artışı" } },

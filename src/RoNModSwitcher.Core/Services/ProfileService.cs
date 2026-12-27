@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using RoNModSwitcher.Core.Models;
 
@@ -14,6 +15,8 @@ public sealed class ProfileService
     private readonly string _storageDir;
     private readonly string _settingsPath;
     private readonly string _profilesPath;
+
+    public string? LastLoadWarning { get; private set; }
 
     public ProfileService(string? storageDirOverride = null)
     {
@@ -41,9 +44,10 @@ public sealed class ProfileService
                 }
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // Fall back to defaults on corrupted settings file
+            Trace.WriteLine($"[ProfileService] Failed to load settings.json: {ex.Message}");
+            TryBackupCorruptFile(_settingsPath);
         }
 
         return new AppSettings();
@@ -60,33 +64,66 @@ public sealed class ProfileService
 
     public (List<ModProfile> Profiles, bool IsFirstRun) LoadProfiles()
     {
+        LastLoadWarning = null;
+        if (!File.Exists(_profilesPath))
+        {
+            var firstRunDefaults = CreateDefaultProfiles();
+            return (firstRunDefaults, true);
+        }
+
         try
         {
-            if (File.Exists(_profilesPath))
+            var json = File.ReadAllText(_profilesPath);
+            var loaded = JsonSerializer.Deserialize<List<ModProfile>>(json, JsonOptions);
+            if (loaded is { Count: > 0 })
             {
-                var json = File.ReadAllText(_profilesPath);
-                var loaded = JsonSerializer.Deserialize<List<ModProfile>>(json, JsonOptions);
-                if (loaded is { Count: > 0 })
-                {
-                    EnsureBuiltInsPresent(loaded);
-                    return (loaded, false);
-                }
+                EnsureBuiltInsPresent(loaded);
+                return (loaded, false);
             }
+
+            var backupPath = TryBackupCorruptFile(_profilesPath);
+            LastLoadWarning = backupPath is not null
+                ? $"profiles.json was empty or invalid. Backed up to {Path.GetFileName(backupPath)}; using in-memory defaults without overwriting."
+                : "profiles.json was empty or invalid. Using in-memory defaults without overwriting.";
+            Trace.WriteLine($"[ProfileService] {LastLoadWarning}");
         }
-        catch
+        catch (Exception ex)
         {
-            // Recreate defaults on parse error
+            var backupPath = TryBackupCorruptFile(_profilesPath);
+            LastLoadWarning = backupPath is not null
+                ? $"profiles.json was corrupted ({ex.Message}). Backed up to {Path.GetFileName(backupPath)}; using in-memory defaults without overwriting."
+                : $"profiles.json was corrupted ({ex.Message}). Using in-memory defaults without overwriting.";
+            Trace.WriteLine($"[ProfileService] {LastLoadWarning}");
         }
 
         var defaults = CreateDefaultProfiles();
-        return (defaults, true);
+        return (defaults, false);
     }
 
     public void SaveProfiles(IEnumerable<ModProfile> profiles)
     {
         Directory.CreateDirectory(_storageDir);
         var json = JsonSerializer.Serialize(profiles.ToList(), JsonOptions);
-        File.WriteAllText(_profilesPath, json);
+        var tmp = _profilesPath + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, _profilesPath, overwrite: true);
+    }
+
+    private static string? TryBackupCorruptFile(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var stamp = DateTime.UtcNow.ToString("yyyyMMddHHmmssfff");
+            var backup = $"{path}.corrupt.{stamp}.bak";
+            File.Copy(path, backup, overwrite: true);
+            return backup;
+        }
+        catch (Exception ex)
+        {
+            Trace.WriteLine($"[ProfileService] Could not back up corrupt file '{path}': {ex.Message}");
+            return null;
+        }
     }
 
     public static List<ModProfile> CreateDefaultProfiles(

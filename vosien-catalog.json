@@ -236,6 +236,69 @@
           }
         }
       ]
+    },
+    {
+      "id": "VosienQoL",
+      "displayName": "VosienQoL",
+      "version": "1.0.0",
+      "description": {
+        "en": "All-in-One Quality of Life suite: HQ comfort, PostProcess clarity, HUD toggle, smart callouts, fire mode memory & host tools.",
+        "tr": "Hepsi bir arada yaşam kalitesi paketi: Karargâh konforu, görsel netlik, HUD gizleme, akıllı anons, atış modu hafızası ve sunucu araçları.",
+        "de": "All-in-One Quality-of-Life-Paket: HQ-Komfort, PostProcess-Klarheit, HUD-Umschalter, Smart-Callouts, Feuermodus-Speicher & Host-Tools.",
+        "fr": "Suite Qualité de Vie tout-en-un : confort QG, clarté visuelle, bascule HUD, appels intelligents, mémoire de mode de tir et outils hôte.",
+        "es": "Suite todo en uno de calidad de vida: comodidad en HQ, claridad visual, ocultar HUD, avisos inteligentes, memoria de modo de disparo y herramientas de host.",
+        "it": "Suite All-in-One Quality of Life: comfort HQ, chiarezza visiva, attiva/disattiva HUD, avvisi intelligenti, memoria modalità di fuoco e strumenti host.",
+        "pt": "Pacote tudo-em-um de qualidade de vida: conforto no QG, clareza visual, alternar HUD, avisos inteligentes, memória de modo de disparo e ferramentas de host.",
+        "pl": "Pakiet All-in-One Quality of Life: wygoda w bazie, czystość obrazu, przełącznik HUD, inteligentne okrzyki, pamięć trybu ognia i narzędzia hosta.",
+        "ru": "Универсальный пакет улучшений: комфорт в штабе, четкость графики, скрытие HUD, умные окрики, память режима огня и инструменты хоста.",
+        "zh": "一站式体验优化套件：总部移动舒适度、画面清晰度、HUD开关、智能喊话、射击模式记忆与房主工具。",
+        "ja": "オールインワンQoLスイート：HQ快適化、ポストプロセス最適化、HUD切替、スマートコールアウト、射撃モード記憶＆ホストツール。",
+        "ko": "올인원 QoL 스위트: 본부 편의성, 화면 선명도, HUD 토글, 스마트 경고, 사격 모드 기억 및 호스트 도구."
+      },
+      "configRelativePath": "Scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNExactMagCheck",
+      "displayName": "Exact Mag Check",
+      "version": "1.0.0",
+      "description": {
+        "en": "Minimalist zero-.pak tactical magazine & chamber readout (+1, ammo type, spare mags) with 12-language auto-detection.",
+        "tr": "12 dil otomatik algılamalı, sıfır .pak minimalist taktik şarjör ve namlu mermisi (+1, mühimmat tipi, yedek şarjörler) göstergesi.",
+        "de": "Minimalistische taktische Magazin- und Patronenlager-Anzeige (+1, Munitionstyp, Reservemagazine) ohne .pak-Dateien.",
+        "fr": "Affichage tactique minimaliste du chargeur et de la chambre (+1, type de munitions, chargeurs de réserve) sans .pak.",
+        "es": "Indicador táctico minimalista de cargador y recámara (+1, tipo de munición, cargadores de reserva) sin archivos .pak.",
+        "it": "Indicatore tattico minimalista di caricatore e camera (+1, tipo munizioni, caricatori di riserva) senza file .pak.",
+        "pt": "Exibição tática minimalista de carregador e câmara (+1, tipo de munição, carregadores reserva) sem arquivos .pak.",
+        "pl": "Minimalistyczny taktyczny wskaźnik magazynka i komory (+1, typ amunicji, zapasowe magazynki) bez plików .pak.",
+        "ru": "Минималистичный тактический индикатор магазина и патронника (+1, тип боеприпасов, запасные магазины) без .pak.",
+        "zh": "极简零.pak战术弹匣与膛内余弹（+1、弹种、备用弹匣）提示，支持12种语言自动识别。",
+        "ja": ".pak不要のミニマルなタクティカル残弾・薬室表示（+1、弾種、予備弾倉）。12言語自動対応。",
+        "ko": ".pak 파일 없이 작동하는 미니멀 전술 탄창 및 약실(+1, 탄종, 예비 탄창) 표시기. 12개 언어 자동 지원."
+      },
+      "configRelativePath": "Scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
+    },
+    {
+      "id": "RoNEpicDiscordRPC",
+      "displayName": "Epic Discord Rich Presence",
+      "version": "1.0.0",
+      "description": {
+        "en": "Fixes '? readyornotegs-win64-shipp...' on Discord for Epic Games and displays live map, Co-Op count, and mission status.",
+        "tr": "Epic Games sürümünde Discord'daki '? readyornotegs-win64-shipp...' sorununu çözer; canlı harita, Co-Op oyuncu sayısı ve görev durumunu gösterir.",
+        "de": "Behebt '? readyornotegs-win64-shipp...' in Discord für Epic Games und zeigt Live-Karte, Koop-Spielerzahl und Missionsstatus an.",
+        "fr": "Corrige '? readyornotegs-win64-shipp...' sur Discord pour Epic Games et affiche la carte, le mode coop et l'état de la mission.",
+        "es": "Corrige '? readyornotegs-win64-shipp...' en Discord para Epic Games y muestra mapa, jugadores cooperativos y estado de misión.",
+        "it": "Risolve '? readyornotegs-win64-shipp...' su Discord per Epic Games e mostra mappa, giocatori Co-Op e stato missione.",
+        "pt": "Corrige '? readyornotegs-win64-shipp...' no Discord para Epic Games e exibe mapa, jogadores Co-Op e status da missão.",
+        "pl": "Naprawia '? readyornotegs-win64-shipp...' na Discordzie dla Epic Games i pokazuje mapę, liczbę graczy oraz status misji.",
+        "ru": "Исправляет '? readyornotegs-win64-shipp...' в Discord для Epic Games и показывает карту, кооператив и статус задания.",
+        "zh": "修复 Epic Games 版在 Discord 显示 '? readyornotegs-win64-shipp...' 的问题，并实时显示地图、联机人数与任务状态。",
+        "ja": "Epic Games版でDiscordに '? readyornotegs-win64-shipp...' と表示される問題を修正し、マップやCo-Op人数を表示します。",
+        "ko": "Epic Games 버전의 Discord '? readyornotegs-win64-shipp...' 표시 문제를 해결하고 실시간 맵과 협동 인원을 표시합니다."
+      },
+      "configRelativePath": "Scripts/config.lua",
+      "nexusUrl": "https://www.nexusmods.com/readyornot"
     }
   ]
 }

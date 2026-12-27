@@ -73,6 +73,14 @@ local function applyInteractionSpeeds(ctx)
 
     local ue = ctx.ue
     local logger = ctx.logger
+
+    local pc = ue.FindLocalPlayerController()
+    local pawn = ue.SafeGet(pc, "Pawn", nil)
+    if not ue.HasHostAuthority(pc, pawn) then
+        logger.Debug(MOD_ID, "Skipped interaction speed modification: local player does not have host authority.")
+        return
+    end
+
     resetCacheIfMapChanged(ue)
 
     local mult = ue.Clamp(cfg.GlobalInteractSpeedMultiplier or 1.25, 0.5, 2.5)

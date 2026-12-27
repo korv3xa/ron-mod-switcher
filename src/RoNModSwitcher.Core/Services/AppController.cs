@@ -35,6 +35,8 @@ public sealed class AppController : IDisposable
     private string? _lastActiveInstallPath;
     private int _workspaceDirty;
     private long _suppressWatcherUntilUtcTicks;
+    private int _watcherSuppressDepth;
+    private readonly SemaphoreSlim _workspaceLock = new(1, 1);
     private bool _disposed;
 
     private string? _lastLegacyMigrationNotice;
@@ -74,6 +76,7 @@ public sealed class AppController : IDisposable
         _nexusApi = nexusApiService ?? new NexusApiService(storageDirOverride: _profileService.StorageDirectory);
         _modUpdateService = modUpdateService ?? new ModUpdateService(_nexusApi, _metadataService);
         _nexusDownloadService = nexusDownloadService ?? new NexusDownloadService(_nexusApi, _modEngine, _metadataService, _processService, vosienModsService: _vosienModsService);
+        _nexusDownloadService.SetWorkspaceLock(_workspaceLock);
         _crashAnalyzer = crashAnalyzer ?? new CrashAnalyzerService();
         _discordPresence = discordPresence ?? new NullDiscordPresenceService();
         _appUpdateService = appUpdateService ?? new AppUpdateService();
@@ -1198,46 +1201,77 @@ public sealed class AppController : IDisposable
         var settings = _profileService.LoadSettings();
         var paths = ModWorkspacePaths.FromInstallation(install, _publicModIoRootOverride);
 
-        SuppressWatcherBriefly();
-        var modResult = _modEngine.ApplyProfile(paths, profile, settings.IncludeModIoInSwitch);
-        if (!modResult.Success)
+        var curDownload = _nexusDownloadService.GetProgress();
+        if (curDownload.State is DownloadState.Downloading or DownloadState.Installing)
         {
-            return modResult;
+            return OperationResult.Fail("WORKSPACE_BUSY", "A mod download or installation is currently in progress. Wait until it finishes before switching profiles.");
         }
 
-        var warnings = new List<string>(modResult.Warnings);
-        if (install.ConfigExists || File.Exists(install.ConfigIniPath))
+        if (!_workspaceLock.Wait(0))
         {
-            var iniRes = _iniService.WriteChecksumSettings(install.ConfigIniPath, profile.DisableChecksum);
-            if (!iniRes.Success)
+            return OperationResult.Fail("WORKSPACE_BUSY", "Another workspace operation is already in progress.");
+        }
+
+        try
+        {
+            using var watcherGuard = BeginWatcherSuppression();
+
+            // Re-check game state right before touching files on disk
+            if (_processService.IsGameRunning(install.InstallPath))
             {
-                warnings.Add(iniRes.Message);
+                return OperationResult.Fail("GAME_RUNNING", "Ready or Not is currently running. Close the game before switching mods.");
             }
-        }
-        else
-        {
-            warnings.Add("GameUserSettings.ini was not found yet (launch the game once to generate it).");
-        }
 
-        settings.ActiveProfileId = profile.Id;
-        _profileService.SaveSettings(settings);
-
-        var ueRes = _vosienModsService.SetUe4ssLoaderEnabled(install.InstallPath, profile.EnableUe4ss);
-        if (!ueRes.Success)
-        {
-            warnings.Add(ueRes.Message);
-        }
-
-        if (launchGameAfter)
-        {
-            var launchRes = _processService.LaunchGame(install, settings.LaunchMode);
-            if (!launchRes.Success)
+            var modResult = _modEngine.ApplyProfile(paths, profile, settings.IncludeModIoInSwitch);
+            if (!modResult.Success)
             {
-                warnings.Add(launchRes.Message);
+                return modResult;
             }
-        }
 
-        return OperationResult.Ok("PROFILE_APPLIED", modResult.Message, warnings);
+            var warnings = new List<string>(modResult.Warnings);
+            if (install.ConfigExists || File.Exists(install.ConfigIniPath))
+            {
+                var iniRes = _iniService.WriteChecksumSettings(install.ConfigIniPath, profile.DisableChecksum);
+                if (!iniRes.Success)
+                {
+                    warnings.Add(iniRes.Message);
+                }
+            }
+            else
+            {
+                warnings.Add("GameUserSettings.ini was not found yet (launch the game once to generate it).");
+            }
+
+            var ueRes = _vosienModsService.SetUe4ssLoaderEnabled(install.InstallPath, profile.EnableUe4ss);
+            if (!ueRes.Success)
+            {
+                if (!profile.EnableUe4ss)
+                {
+                    return OperationResult.Fail(
+                        "UE4SS_DISABLE_FAILED",
+                        $"Cannot complete Vanilla profile switch because RE-UE4SS could not be disabled: {ueRes.Message}");
+                }
+                warnings.Add(ueRes.Message);
+            }
+
+            settings.ActiveProfileId = profile.Id;
+            _profileService.SaveSettings(settings);
+
+            if (launchGameAfter)
+            {
+                var launchRes = _processService.LaunchGame(install, settings.LaunchMode);
+                if (!launchRes.Success)
+                {
+                    warnings.Add(launchRes.Message);
+                }
+            }
+
+            return OperationResult.Ok("PROFILE_APPLIED", modResult.Message, warnings);
+        }
+        finally
+        {
+            _workspaceLock.Release();
+        }
     }
 
     public OperationResult ToggleWorkspaceModded(bool enableModded)
@@ -1748,6 +1782,34 @@ public sealed class AppController : IDisposable
         Interlocked.Exchange(ref _suppressWatcherUntilUtcTicks, untilTicks);
     }
 
+    private IDisposable BeginWatcherSuppression(int trailingCooldownMs = 450)
+    {
+        Interlocked.Increment(ref _watcherSuppressDepth);
+        return new WatcherSuppressionScope(this, trailingCooldownMs);
+    }
+
+    private sealed class WatcherSuppressionScope : IDisposable
+    {
+        private readonly AppController _owner;
+        private readonly int _trailingMs;
+        private int _disposed;
+
+        public WatcherSuppressionScope(AppController owner, int trailingMs)
+        {
+            _owner = owner;
+            _trailingMs = trailingMs;
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 0)
+            {
+                _owner.SuppressWatcherBriefly(_trailingMs);
+                Interlocked.Decrement(ref _owner._watcherSuppressDepth);
+            }
+        }
+    }
+
     private void EnsureWatchersForInstallation(GameInstallation install, ModWorkspacePaths paths)
     {
         if (_disposed) return;
@@ -1814,7 +1876,8 @@ public sealed class AppController : IDisposable
     private void ScheduleDirtyFlag()
     {
         if (_disposed) return;
-        if (DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _suppressWatcherUntilUtcTicks))
+        if (Volatile.Read(ref _watcherSuppressDepth) > 0 ||
+            DateTimeOffset.UtcNow.UtcTicks < Interlocked.Read(ref _suppressWatcherUntilUtcTicks))
         {
             return;
         }
@@ -1883,7 +1946,7 @@ public sealed class AppController : IDisposable
             lang = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
         }
 
-        var currentVersion = string.IsNullOrWhiteSpace(currentVersionOverride) ? "2.0.2" : currentVersionOverride.Trim();
+        var currentVersion = string.IsNullOrWhiteSpace(currentVersionOverride) ? "2.0.3" : currentVersionOverride.Trim();
         var info = await _appUpdateService.CheckForUpdateAsync(
             currentVersion,
             lang,

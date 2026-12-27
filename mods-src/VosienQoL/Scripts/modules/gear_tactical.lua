@@ -50,17 +50,39 @@ local function applyFlashlightBoost(ctx, cfg)
     local attenMult = ue.Clamp(cfg.FlashlightAttenuationMultiplier or 1.25, 0.5, 2.5)
     local coneBonus = ue.Clamp(cfg.FlashlightOuterConeBonus or 5.0, 0.0, 25.0)
 
+    local localPawn = ue.FindLocalPawn()
+    if not ue.IsValidObject(localPawn) then
+        return
+    end
+    local localPawnKey = getObjectKey(localPawn)
+
+    local function isOwnedByLocalPawn(comp)
+        local okOwner, owner = pcall(function()
+            return comp.GetOwner ~= nil and comp:GetOwner() or nil
+        end)
+        if not okOwner or not ue.IsValidObject(owner) then
+            return false
+        end
+        if getObjectKey(owner) == localPawnKey then
+            return true
+        end
+        local okParent, parentOwner = pcall(function()
+            return owner.GetOwner ~= nil and owner:GetOwner() or nil
+        end)
+        return okParent and ue.IsValidObject(parentOwner) and getObjectKey(parentOwner) == localPawnKey
+    end
+
     local ok, lights = pcall(FindAllOf, "SpotLightComponent")
     if not ok or type(lights) ~= "table" then
         return
     end
 
-    local limit = math.min(#lights, 15)
+    local limit = math.min(#lights, 64)
     local updated = 0
 
     for i = 1, limit do
         local light = lights[i]
-        if ue.IsValidObject(light) then
+        if ue.IsValidObject(light) and isOwnedByLocalPawn(light) then
             local key = getObjectKey(light)
             if lightCache[key] == nil then
                 lightCache[key] = {

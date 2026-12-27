@@ -147,7 +147,12 @@ public partial class MainWindow : Window
         });
     }
 
-    private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    private void MainWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        _ = InitializeWindowAsync();
+    }
+
+    private async Task InitializeWindowAsync()
     {
         try
         {
@@ -283,8 +288,22 @@ public partial class MainWindow : Window
     private void Core_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         var rawJson = e.WebMessageAsJson;
-        var responseJson = _bridge.HandleMessage(rawJson, e);
-        WebView.CoreWebView2.PostWebMessageAsJson(responseJson);
+        var droppedPaths = AppBridge.ExtractDroppedPaths(e);
+        var ct = _shutdownCts.Token;
+
+        _ = Task.Run(() =>
+        {
+            if (ct.IsCancellationRequested) return;
+            var responseJson = _bridge.HandleMessage(rawJson, null, droppedPaths);
+            if (ct.IsCancellationRequested) return;
+            Dispatcher.InvokeAsync(() =>
+            {
+                if (!ct.IsCancellationRequested && WebView?.CoreWebView2 is not null)
+                {
+                    WebView.CoreWebView2.PostWebMessageAsJson(responseJson);
+                }
+            });
+        }, ct);
     }
 
     private string? PickGameFolder()

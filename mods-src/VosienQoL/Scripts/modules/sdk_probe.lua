@@ -286,7 +286,7 @@ M.definition = {
         return cfg.SdkProbe ~= nil and cfg.SdkProbe.Enabled == true
     end,
     init = function(ctx)
-        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.SdkProbeDump) or "F10"
+        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.SdkProbeDump) or "PAUSE"
         local bound = ctx.ue.SafeRegisterKeyBind(keyName, {}, function()
             local ok, err = pcall(runProbe, ctx)
             if not ok then

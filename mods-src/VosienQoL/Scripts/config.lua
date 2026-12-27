@@ -8,12 +8,12 @@ return {
     SafeCoopOnly = false, -- If true, only modules with coopSafe = true will load
 
     Keybinds = {
-        SdkProbeDump = "F10",      -- Dump runtime UClass/UProperty info to log & sdk_dump_latest.txt
-        ToggleHud = "F9",          -- Toggle in-game HUD visibility
-        ReapplyQoL = "F8",         -- Manually re-apply all active QoL settings
-        SmartCallout = "F4",       -- Toggle/hold smart compliance callout
-        HqFastTravelCycle = "F3",  -- Cycle HQ fast travel stations
-        InstantRetry = "DELETE",   -- Double-tap to restart mission (Host-Only)
+        SdkProbeDump = "PAUSE",     -- Dump runtime UClass/UProperty info (only when SdkProbe.Enabled = true)
+        ToggleHud = "OEM_MINUS",    -- Toggle in-game HUD visibility ('-' key, conflict-free with all Vosien mods)
+        ReapplyQoL = "OEM_PLUS",    -- Manually re-apply all active QoL settings ('=' key, conflict-free)
+        SmartCallout = "F4",        -- Toggle/hold smart compliance callout
+        HqFastTravelCycle = "F3",   -- Cycle HQ fast travel stations
+        InstantRetry = "DEL",       -- Double-tap to restart mission (Host-Only)
     },
 
     SdkProbe = {

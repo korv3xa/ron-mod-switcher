@@ -84,7 +84,17 @@ function M.SafeRegisterHook(ufunctionPath, callback)
         logWarn("SafeRegisterHook called with invalid ufunctionPath.")
         return false, nil
     end
-    local ok, preId, postId = pcall(RegisterHook, ufunctionPath, callback)
+    if type(callback) ~= "function" then
+        logWarn("SafeRegisterHook called with non-function callback.")
+        return false, nil
+    end
+    local wrappedCallback = function(...)
+        local callOk, callErr = xpcall(callback, debug and debug.traceback or tostring, ...)
+        if not callOk then
+            logWarn(string.format("Hook callback error for '%s': %s", ufunctionPath, tostring(callErr)))
+        end
+    end
+    local ok, preId, postId = pcall(RegisterHook, ufunctionPath, wrappedCallback)
     if not ok then
         logWarn(string.format("Hook registration failed for '%s': %s", ufunctionPath, tostring(preId)))
         return false, nil
@@ -126,6 +136,9 @@ local KEY_ALIASES = {
     COMMA         = { names = { "OEM_COMMA", "COMMA" }, vk = 0xBC },
     PERIOD        = { names = { "OEM_PERIOD", "PERIOD" }, vk = 0xBE },
     SLASH         = { names = { "OEM_TWO", "SLASH" }, vk = 0xBF },
+    PAUSE         = { names = { "PAUSE" }, vk = 0x13 },
+    SCROLL_LOCK   = { names = { "SCROLL_LOCK", "SCROLL" }, vk = 0x91 },
+    BACKSPACE     = { names = { "BACKSPACE", "BACK" }, vk = 0x08 },
 }
 
 function M.ResolveKeyCode(keyName)
@@ -209,6 +222,75 @@ function M.FindFirstValid(className)
         return obj
     end
     return nil
+end
+
+function M.FindLocalPlayerController()
+    if type(FindAllOf) == "function" then
+        local ok, pcs = pcall(FindAllOf, "PlayerController")
+        if ok and type(pcs) == "table" then
+            for i = 1, #pcs do
+                local pc = pcs[i]
+                if M.IsValidObject(pc) then
+                    local okLocal, isLocal = pcall(function()
+                        if pc.IsLocalPlayerController ~= nil then
+                            return pc:IsLocalPlayerController()
+                        end
+                        return false
+                    end)
+                    if okLocal and isLocal == true then
+                        return pc
+                    end
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function M.FindLocalPawn()
+    local pc = M.FindLocalPlayerController()
+    if not M.IsValidObject(pc) then
+        return nil
+    end
+    local pawn = M.SafeGet(pc, "Pawn", nil)
+    if M.IsValidObject(pawn) then
+        return pawn
+    end
+    return nil
+end
+
+function M.HasHostAuthority(pc, pawn)
+    if M.IsValidObject(pc) then
+        local okAuth, isAuth = pcall(function()
+            if pc.HasAuthority ~= nil then
+                return pc:HasAuthority()
+            end
+            return nil
+        end)
+        if okAuth and type(isAuth) == "boolean" then
+            return isAuth
+        end
+        local role = M.SafeGet(pc, "Role", nil)
+        if type(role) == "number" then
+            return role == 3
+        end
+    end
+    if M.IsValidObject(pawn) then
+        local okAuth, isAuth = pcall(function()
+            if pawn.HasAuthority ~= nil then
+                return pawn:HasAuthority()
+            end
+            return nil
+        end)
+        if okAuth and type(isAuth) == "boolean" then
+            return isAuth
+        end
+        local role = M.SafeGet(pawn, "Role", nil)
+        if type(role) == "number" then
+            return role == 3
+        end
+    end
+    return false
 end
 
 return M

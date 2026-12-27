@@ -45,8 +45,8 @@ local function applyVisuals(ctx)
     local ue = ctx.ue
     local logger = ctx.logger
 
-    -- 1. Active Pawn CameraComponent
-    local pc = ue.FindFirstValid("PlayerController")
+    -- 1. Active Pawn CameraComponent (local player only)
+    local pc = ue.FindLocalPlayerController()
     local pawn = ue.SafeGet(pc, "Pawn", nil)
     if ue.IsValidObject(pawn) then
         local cam = ue.SafeGet(pawn, "FirstPersonCamera", nil)

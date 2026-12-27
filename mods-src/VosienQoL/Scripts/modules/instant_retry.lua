@@ -33,18 +33,18 @@ local function hasHostAuthority(pc, pawn, ue)
             return isAuth
         end
     end
-    -- Single-player / fallback if authority API unavailable
-    return true
+    -- Fail-closed if authority API unavailable
+    return false
 end
 
 local function tryRestartMission(ctx)
     local ue = ctx.ue
     local logger = ctx.logger
 
-    local pc = ue.FindFirstValid("PlayerController")
+    local pc = ue.FindLocalPlayerController()
     local pawn = ue.SafeGet(pc, "Pawn", nil)
 
-    if not hasHostAuthority(pc, pawn, ue) then
+    if not ue.HasHostAuthority(pc, pawn) then
         logger.Warn(MOD_ID, "Restart cancelled: Co-Op client does not have host authority.")
         return
     end
@@ -108,7 +108,7 @@ M.definition = {
         return cfg.InstantRetry ~= nil and cfg.InstantRetry.Enabled == true
     end,
     init = function(ctx)
-        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.InstantRetry) or "DELETE"
+        local keyName = (ctx.config.Keybinds and ctx.config.Keybinds.InstantRetry) or "DEL"
         local bound = ctx.ue.SafeRegisterKeyBind(keyName, {}, function()
             onInstantRetryKey(ctx)
         end)

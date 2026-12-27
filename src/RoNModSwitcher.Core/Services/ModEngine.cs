@@ -345,6 +345,7 @@ public sealed class ModEngine
     {
         EnsureDirectories(paths);
         var warnings = new List<string>();
+        var rollbackJournal = new List<(string Src, string Dst, bool IsDir)>();
 
         try
         {
@@ -356,7 +357,7 @@ public sealed class ModEngine
             // First ensure stashed mods are brought into active workspace, then reconcile per-mod states
             if (Directory.Exists(paths.VanillaStashModsDir))
             {
-                MoveDirectoryOrMerge(paths.VanillaStashModsDir, paths.ActiveModsDir);
+                MoveDirectoryOrMerge(paths.VanillaStashModsDir, paths.ActiveModsDir, allowOverwrite: false, journal: rollbackJournal);
             }
 
             Directory.CreateDirectory(paths.ActiveModsDir);
@@ -374,11 +375,11 @@ public sealed class ModEngine
 
                 if (shouldBeEnabled && mod.Bucket == ModBucket.SingleDisabled)
                 {
-                    MoveModUnit(mod, paths.ActiveModsDir);
+                    MoveModUnit(mod, paths.ActiveModsDir, allowOverwrite: false, journal: rollbackJournal);
                 }
                 else if (!shouldBeEnabled && mod.Bucket != ModBucket.SingleDisabled)
                 {
-                    MoveModUnit(mod, paths.SingleDisabledDir);
+                    MoveModUnit(mod, paths.SingleDisabledDir, allowOverwrite: false, journal: rollbackJournal);
                 }
             }
 
@@ -402,6 +403,7 @@ public sealed class ModEngine
         }
         catch (Exception ex)
         {
+            RollbackMoves(rollbackJournal);
             return OperationResult.Fail("PROFILE_APPLY_FAILED", ex.Message);
         }
     }
@@ -410,7 +412,8 @@ public sealed class ModEngine
     {
         Unknown,
         Pak,
-        Ue4ssLua
+        Ue4ssLua,
+        Corrupt
     }
 
     public static ModArchiveType DetectArchiveType(string zipPath)
@@ -455,9 +458,13 @@ public sealed class ModEngine
             if (hasPak) return ModArchiveType.Pak;
             if (hasUe4ss) return ModArchiveType.Ue4ssLua;
         }
+        catch (InvalidDataException)
+        {
+            return ModArchiveType.Corrupt;
+        }
         catch
         {
-            // Ignore malformed zip
+            return ModArchiveType.Corrupt;
         }
 
         return ModArchiveType.Unknown;
@@ -498,9 +505,16 @@ public sealed class ModEngine
                     else
                     {
                         var destSub = Path.Combine(targetDir, dirName);
-                        CopyDirectoryRecursive(full, destSub);
-                        installedEntries++;
-                        installedMetaSources.Add(($"dir:{dirName.ToLowerInvariant()}", full, false, null));
+                        int copiedInFolder = CopyDirectoryRecursive(full, destSub);
+                        if (copiedInFolder > 0)
+                        {
+                            installedEntries += copiedInFolder;
+                            installedMetaSources.Add(($"dir:{dirName.ToLowerInvariant()}", full, false, null));
+                        }
+                        else
+                        {
+                            warnings.Add($"Skipped folder without supported mod files: {dirName}");
+                        }
                     }
                 }
                 else if (File.Exists(full))
@@ -677,12 +691,31 @@ public sealed class ModEngine
                     moves.Add((srcFile, dst));
                 }
 
-                foreach (var (src, dst) in moves)
+                var completedMoves = new List<(string Src, string Dst)>(moves.Count);
+                try
                 {
-                    if (!string.Equals(src, dst, StringComparison.Ordinal))
+                    foreach (var (src, dst) in moves)
                     {
-                        File.Move(src, dst, overwrite: false);
+                        if (!string.Equals(src, dst, StringComparison.Ordinal))
+                        {
+                            File.Move(src, dst, overwrite: false);
+                            completedMoves.Add((src, dst));
+                        }
                     }
+                }
+                catch
+                {
+                    for (int i = completedMoves.Count - 1; i >= 0; i--)
+                    {
+                        var (src, dst) = completedMoves[i];
+                        try
+                        {
+                            if (File.Exists(dst) && !File.Exists(src))
+                                File.Move(dst, src, overwrite: false);
+                        }
+                        catch { }
+                    }
+                    throw;
                 }
 
                 var newId = $"pak:{newStemOrDirName.ToLowerInvariant()}";
@@ -1107,21 +1140,67 @@ public sealed class ModEngine
         });
     }
 
-    private static void MoveModUnit(ModUnit mod, string targetPoolDir)
+    private static void MoveModUnit(ModUnit mod, string targetPoolDir, bool allowOverwrite = true, List<(string Src, string Dst, bool IsDir)>? journal = null)
     {
         Directory.CreateDirectory(targetPoolDir);
         if (mod.IsDirectory && !string.IsNullOrWhiteSpace(mod.PrimaryPath) && Directory.Exists(mod.PrimaryPath))
         {
             var destDir = Path.Combine(targetPoolDir, mod.RawName);
-            MoveDirectoryOrMerge(mod.PrimaryPath, destDir);
+            MoveDirectoryOrMerge(mod.PrimaryPath, destDir, allowOverwrite, journal);
             return;
+        }
+
+        if (!allowOverwrite)
+        {
+            foreach (var srcFile in mod.Files)
+            {
+                if (!File.Exists(srcFile)) continue;
+                var destFile = Path.Combine(targetPoolDir, Path.GetFileName(srcFile));
+                if (File.Exists(destFile) && !string.Equals(srcFile, destFile, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new IOException($"Destination file already exists: '{Path.GetFileName(destFile)}'. Aborting to prevent overwriting.");
+                }
+            }
         }
 
         foreach (var srcFile in mod.Files)
         {
             if (!File.Exists(srcFile)) continue;
             var destFile = Path.Combine(targetPoolDir, Path.GetFileName(srcFile));
-            MoveFileOverwrite(srcFile, destFile);
+            MoveFileSafe(srcFile, destFile, allowOverwrite, journal);
+        }
+    }
+
+    private static void RollbackMoves(List<(string Src, string Dst, bool IsDir)> journal)
+    {
+        for (int i = journal.Count - 1; i >= 0; i--)
+        {
+            var (src, dst, isDir) = journal[i];
+            try
+            {
+                if (isDir)
+                {
+                    if (Directory.Exists(dst) && !Directory.Exists(src))
+                    {
+                        var srcParent = Path.GetDirectoryName(src);
+                        if (!string.IsNullOrWhiteSpace(srcParent)) Directory.CreateDirectory(srcParent);
+                        Directory.Move(dst, src);
+                    }
+                }
+                else
+                {
+                    if (File.Exists(dst) && !File.Exists(src))
+                    {
+                        var srcParent = Path.GetDirectoryName(src);
+                        if (!string.IsNullOrWhiteSpace(srcParent)) Directory.CreateDirectory(srcParent);
+                        File.Move(dst, src, overwrite: false);
+                    }
+                }
+            }
+            catch
+            {
+                // Best-effort rollback for remaining entries
+            }
         }
     }
 
@@ -1133,7 +1212,7 @@ public sealed class ModEngine
         Directory.CreateDirectory(paths.SingleDisabledDir);
     }
 
-    private static void MoveDirectoryOrMerge(string sourceDir, string destDir)
+    private static void MoveDirectoryOrMerge(string sourceDir, string destDir, bool allowOverwrite = true, List<(string Src, string Dst, bool IsDir)>? journal = null)
     {
         if (!Directory.Exists(sourceDir)) return;
 
@@ -1152,6 +1231,7 @@ public sealed class ModEngine
             try
             {
                 Directory.Move(sourceDir, destDir);
+                journal?.Add((sourceDir, destDir, true));
                 return;
             }
             catch (IOException)
@@ -1161,11 +1241,11 @@ public sealed class ModEngine
         }
 
         Directory.CreateDirectory(destDir);
-        MoveDirectoryContents(sourceDir, destDir);
+        MoveDirectoryContents(sourceDir, destDir, allowOverwrite, journal);
         TryDeleteEmptyDirectory(sourceDir);
     }
 
-    private static int MoveDirectoryContents(string sourceDir, string destDir)
+    private static int MoveDirectoryContents(string sourceDir, string destDir, bool allowOverwrite = true, List<(string Src, string Dst, bool IsDir)>? journal = null)
     {
         int count = 0;
         Directory.CreateDirectory(destDir);
@@ -1173,7 +1253,7 @@ public sealed class ModEngine
         foreach (var file in Directory.EnumerateFiles(sourceDir))
         {
             var destFile = Path.Combine(destDir, Path.GetFileName(file));
-            MoveFileOverwrite(file, destFile);
+            MoveFileSafe(file, destFile, allowOverwrite, journal);
             count++;
         }
 
@@ -1185,20 +1265,21 @@ public sealed class ModEngine
                 try
                 {
                     Directory.Move(subDir, destSub);
+                    journal?.Add((subDir, destSub, true));
                     count++;
                     continue;
                 }
                 catch (IOException) { }
             }
 
-            count += MoveDirectoryContents(subDir, destSub);
+            count += MoveDirectoryContents(subDir, destSub, allowOverwrite, journal);
             TryDeleteEmptyDirectory(subDir);
         }
 
         return count;
     }
 
-    private static void MoveFileOverwrite(string sourceFile, string destFile)
+    private static void MoveFileSafe(string sourceFile, string destFile, bool allowOverwrite, List<(string Src, string Dst, bool IsDir)>? journal)
     {
         var destParent = Path.GetDirectoryName(destFile);
         if (!string.IsNullOrWhiteSpace(destParent))
@@ -1206,7 +1287,13 @@ public sealed class ModEngine
             Directory.CreateDirectory(destParent);
         }
 
-        File.Move(sourceFile, destFile, overwrite: true);
+        if (!allowOverwrite && File.Exists(destFile) && !string.Equals(sourceFile, destFile, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new IOException($"Destination file already exists: '{Path.GetFileName(destFile)}'. Aborting to prevent overwriting.");
+        }
+
+        File.Move(sourceFile, destFile, overwrite: allowOverwrite);
+        journal?.Add((sourceFile, destFile, false));
     }
 
     private static int CopyDirectoryContents(string sourceDir, string destDir)
@@ -1224,24 +1311,28 @@ public sealed class ModEngine
 
         foreach (var subDir in Directory.EnumerateDirectories(sourceDir))
         {
-            CopyDirectoryRecursive(subDir, Path.Combine(destDir, Path.GetFileName(subDir)));
-            count++;
+            count += CopyDirectoryRecursive(subDir, Path.Combine(destDir, Path.GetFileName(subDir)));
         }
 
         return count;
     }
 
-    private static void CopyDirectoryRecursive(string sourceDir, string destDir)
+    private static int CopyDirectoryRecursive(string sourceDir, string destDir)
     {
-        Directory.CreateDirectory(destDir);
+        int copied = 0;
         foreach (var file in Directory.EnumerateFiles(sourceDir))
         {
+            var ext = Path.GetExtension(file);
+            if (!CompanionExtensions.Contains(ext)) continue;
+            Directory.CreateDirectory(destDir);
             File.Copy(file, Path.Combine(destDir, Path.GetFileName(file)), overwrite: true);
+            copied++;
         }
         foreach (var sub in Directory.EnumerateDirectories(sourceDir))
         {
-            CopyDirectoryRecursive(sub, Path.Combine(destDir, Path.GetFileName(sub)));
+            copied += CopyDirectoryRecursive(sub, Path.Combine(destDir, Path.GetFileName(sub)));
         }
+        return copied;
     }
 
     private static (int Count, HashSet<string> UnitIds) ExtractZipSafely(string zipPath, string targetModsDir)
@@ -1254,6 +1345,7 @@ public sealed class ModEngine
             fullTargetRoot += Path.DirectorySeparatorChar;
         }
 
+        var plan = new List<(ZipArchiveEntry Entry, string DestinationPath, string Ext, bool IsTopLevel, string NormalizedRel)>();
         using var archive = ZipFile.OpenRead(zipPath);
         foreach (var entry in archive.Entries)
         {
@@ -1278,26 +1370,50 @@ public sealed class ModEngine
                 throw new InvalidDataException($"Unsafe zip entry path detected: {entry.FullName}");
             }
 
-            var parent = Path.GetDirectoryName(destinationPath);
-            if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
-
-            entry.ExtractToFile(destinationPath, overwrite: true);
-            if (PrimaryModExtensions.Contains(ext))
+            if (File.Exists(destinationPath))
             {
-                count++;
-                if (isTopLevel)
+                throw new IOException($"Target mod file already exists: '{Path.GetFileName(destinationPath)}'. Remove or replace the existing mod first.");
+            }
+
+            plan.Add((entry, destinationPath, ext, isTopLevel, normalizedRel));
+        }
+
+        var createdFiles = new List<string>(plan.Count);
+        try
+        {
+            foreach (var (entry, destinationPath, ext, isTopLevel, normalizedRel) in plan)
+            {
+                var parent = Path.GetDirectoryName(destinationPath);
+                if (!string.IsNullOrWhiteSpace(parent)) Directory.CreateDirectory(parent);
+
+                entry.ExtractToFile(destinationPath, overwrite: false);
+                createdFiles.Add(destinationPath);
+
+                if (PrimaryModExtensions.Contains(ext))
                 {
-                    unitIds.Add($"pak:{Path.GetFileNameWithoutExtension(entry.Name).ToLowerInvariant()}");
-                }
-                else
-                {
-                    var topFolder = normalizedRel.Split(Path.DirectorySeparatorChar, 2)[0];
-                    if (!string.IsNullOrWhiteSpace(topFolder))
+                    count++;
+                    if (isTopLevel)
                     {
-                        unitIds.Add($"dir:{topFolder.ToLowerInvariant()}");
+                        unitIds.Add($"pak:{Path.GetFileNameWithoutExtension(entry.Name).ToLowerInvariant()}");
+                    }
+                    else
+                    {
+                        var topFolder = normalizedRel.Split(Path.DirectorySeparatorChar, 2)[0];
+                        if (!string.IsNullOrWhiteSpace(topFolder))
+                        {
+                            unitIds.Add($"dir:{topFolder.ToLowerInvariant()}");
+                        }
                     }
                 }
             }
+        }
+        catch
+        {
+            foreach (var f in createdFiles)
+            {
+                try { if (File.Exists(f)) File.Delete(f); } catch { }
+            }
+            throw;
         }
 
         return (count, unitIds);
